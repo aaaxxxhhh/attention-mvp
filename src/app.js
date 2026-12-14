@@ -76,7 +76,7 @@
     ['붉은 언덕', '정○○', '240만 원', '4 / 5', '#D8A48F'], ['조용한 방', '한○○', '150만 원', '2 / 3', '#A89BB5'],
     ['겹의 풍경', '윤○○', '310만 원', '16 / 11', '#6F7F6A'], ['흰 그림자', '서○○', '85만 원', '1 / 1', '#D9C3C3']
   ];
-  $('homeCards').innerHTML = HOME.map(([t, a, p, ar, c], i) => `<div class="cardw"><a class="card" href="#/taste"><div class="img" style="aspect-ratio:${ar};background:${c}"></div><p class="t">${esc(t)} · ${esc(a)}</p><p class="p">${esc(p)}</p></a>${earHtml('c' + i, t)}</div>`).join('');
+  $('homeCards').innerHTML = HOME.map(([t, a, p, ar, c], i) => `<div class="cardw"><div class="card"><div class="img" style="aspect-ratio:${ar};background:${c}"></div><p class="t">${esc(t)} · ${esc(a)}</p><p class="p">${esc(p)}</p></div>${earHtml('c' + i, t)}</div>`).join('');
 
   /* ---------- 작가: 소개글 ---------- */
   const QS = [
