@@ -17,18 +17,23 @@
     if (key) $('discText').textContent = DISC[key];
   }
   let toastT = null;
-  function toast(html) {
+  function toast(html, ms = 2000) {
     clearTimeout(toastT); $('toast').innerHTML = html; $('toast').hidden = false;
-    toastT = setTimeout(() => { $('toast').hidden = true; }, 2000);
+    toastT = setTimeout(() => { $('toast').hidden = true; }, ms);
   }
   function route() {
     const v = (location.hash.replace('#/', '') || 'home').split('?')[0];
-    const view = ['home', 'artist', 'taste'].includes(v) ? v : 'home';
+    let view = ['home', 'artist', 'taste', 'login', 'my'].includes(v) ? v : 'home';
+    if (view === 'my' && !auth.on) { location.replace('#/login'); return; }
+    if (view === 'login' && auth.on) { location.replace('#/my'); return; }
+    if (view === 'my') renderMy();
     document.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== view; });
     document.querySelectorAll('[data-nav]').forEach((a) => { if (a.dataset.nav === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     showDisc(view === 'artist' && !$('aResult').hidden ? 'artist' : view === 'taste' && !$('cResult').hidden ? 'taste' : null);
-    window.scrollTo(0, 0);
+    const y = restoreY; restoreY = null;
+    window.scrollTo(0, y ?? 0);
   }
+  let restoreY = null;
   window.addEventListener('hashchange', route);
 
   async function post(url, body, signal) {
@@ -54,23 +59,67 @@
     return '<summary>테스트 정보 (발표·검수용)</summary><table>' + rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join('') + '</table>';
   }
 
-  /* ---------- 관심 작품(체험 모드: 이 창에서만 유지) ---------- */
-  const saved = new Set(['c0', 'c3', 'a1', 'a6']);
+  /* ---------- 체험 로그인·관심 작품 (정책서 P-01: 로그인 전에는 로그인 안내, 로그인 후 담기·빼기) ---------- */
+  // 체험용: 이 브라우저 창(세션)에서만 보관
+  const store = { get(k, d) { try { const v = sessionStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장 불가 환경은 메모리로만 */ } } };
+  const auth = { on: store.get('attn.login', false) };
+  const saved = new Set(store.get('attn.saved', ['c0', 'c3', 'a1', 'a6']));
+  const ITEMS = {}; // 관심 작품 목록에 보여 줄 작품 정보(key → 작품)
+  let pendingKey = null, loginBack = '#/', loginY = 0;
+  const isOn = (key) => auth.on && saved.has(key);
+  const persist = () => { store.set('attn.login', auth.on); store.set('attn.saved', [...saved]); };
   function earHtml(key, name) {
-    const on = saved.has(key);
+    const on = isOn(key);
     return `<button type="button" class="ear" data-ear="${esc(key)}" data-name="${esc(name)}" aria-pressed="${on}" aria-label="${esc(name)} ${on ? '관심 작품에서 빼기' : '관심 작품에 담기'}"><span class="cut"></span><span class="fw"><span class="flap"></span></span></button>`;
   }
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-ear]'); if (!b) return;
-    e.preventDefault(); e.stopPropagation();
-    const k = b.dataset.ear, on = !saved.has(k);
-    on ? saved.add(k) : saved.delete(k);
-    document.querySelectorAll(`[data-ear="${CSS.escape(k)}"]`).forEach((x) => {
+  function syncEars(only) {
+    document.querySelectorAll(only ? `[data-ear="${CSS.escape(only)}"]` : '[data-ear]').forEach((x) => {
+      const on = isOn(x.dataset.ear);
       x.setAttribute('aria-pressed', String(on)); x.setAttribute('aria-label', `${x.dataset.name} ${on ? '관심 작품에서 빼기' : '관심 작품에 담기'}`);
       const t = x.querySelector('.st'); if (t) t.textContent = on ? '관심 작품에서 빼기' : '관심 작품에 담기';
     });
-    toast(on ? '관심 작품에 담았어요 · 체험 모드라 이 창에서만 보관돼요' : '관심 작품에서 뺐어요');
+  }
+  function syncNav() {
+    $('navLogin').hidden = auth.on; $('navMy').hidden = !auth.on;
+    const n = [...saved].filter((k) => ITEMS[k]).length;
+    $('navCnt').textContent = n ? String(n) : '';
+  }
+  function goLogin() { loginBack = location.hash || '#/'; loginY = window.scrollY; location.hash = '#/login'; }
+  document.addEventListener('click', (e) => {
+    const login = e.target.closest('[data-login]');
+    if (login) { e.preventDefault(); goLogin(); return; }
+    const b = e.target.closest('[data-ear]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const k = b.dataset.ear;
+    if (!auth.on) {
+      pendingKey = k;
+      toast('로그인하면 마음에 둔 작품을 모아 볼 수 있어요 <a href="#/login" data-login>로그인하고 담기</a>', 4000);
+      return;
+    }
+    const on = !saved.has(k);
+    on ? saved.add(k) : saved.delete(k);
+    persist(); syncEars(k); syncNav();
+    toast(on ? '관심 작품에 담았어요 <a href="#/my">관심 작품 보기</a>' : '관심 작품에서 뺐어요', 3200);
+    if (!$('v-my').hidden) renderMy();
   });
+  $('navLogin').addEventListener('click', (e) => { e.preventDefault(); goLogin(); });
+  $('loginGo').onclick = () => {
+    auth.on = true;
+    const added = pendingKey && !saved.has(pendingKey); if (added) saved.add(pendingKey);
+    pendingKey = null; persist(); syncEars(); syncNav();
+    const back = loginBack && loginBack !== '#/login' ? loginBack : '#/';
+    restoreY = loginY; location.hash = back;
+    toast(added ? '로그인했어요 · 고르신 작품을 관심 작품에 담았어요' : '로그인했어요', 3200);
+  };
+  $('loginBack').onclick = (e) => { e.preventDefault(); pendingKey = null; restoreY = loginY; location.hash = loginBack && loginBack !== '#/login' ? loginBack : '#/'; };
+  $('logout').onclick = () => { auth.on = false; persist(); syncEars(); syncNav(); location.hash = '#/'; toast('로그아웃했어요'); };
+  function renderMy() {
+    const list = [...saved].map((k) => ITEMS[k] && { k, ...ITEMS[k] }).filter(Boolean);
+    $('myTitle').textContent = `관심 작품 ${list.length}점`;
+    $('myEmpty').hidden = list.length > 0;
+    $('myCards').innerHTML = list.map((w) => `<div class="cardw"><div class="card"><div class="img" style="aspect-ratio:${w.ar};background:${w.color}"></div><p class="t">${esc(w.title)} · ${esc(w.artist)}</p><p class="p">${esc(w.price)}${w.medium ? ' · ' + esc(w.medium) : ''}</p></div>${earHtml(w.k, w.title)}</div>`).join('');
+  }
 
   /* ---------- 홈 ---------- */
   const CUR = [
@@ -83,6 +132,7 @@
     { title: '겹의 풍경', artist: '윤○○', price: '310만 원', medium: '캔버스에 혼합재료', size: '116.8×80.3cm', ar: '16 / 11', color: '#6F7F6A', hm: true },
     { title: '흰 그림자', artist: '서○○', price: '85만 원', medium: '젤라틴 실버 프린트', size: '50×50cm', ar: '1 / 1', color: '#D9C3C3', hm: false }
   ].map((w, i) => ({ ...w, key: 'c' + i, no: `(${i + 1}) ${w.artist}` }));
+  CUR.forEach((w) => { ITEMS[w.key] = w; });
   const PAL = ['#C9B79C', '#8FA3B8', '#D8A48F', '#6F7F6A', '#E3D5B8', '#A89BB5', '#B8C4A5', '#D9C3C3', '#7D8C99', '#CDB8A0', '#9FB0A0', '#C4A3A3'];
   const RAT = ['4 / 5', '1 / 1', '3 / 2', '3 / 4', '2 / 3', '16 / 11', '4 / 5', '1 / 1'];
   const MED = ['캔버스에 아크릴', '종이에 수채', '캔버스에 유채', '피그먼트 프린트', '장지에 채색', '캔버스에 혼합재료'];
@@ -93,6 +143,7 @@
     key: 'a' + i, title: '작품 ' + String(i + 1).padStart(2, '0'), artist: '작가○○', medium: MED[i % MED.length], size: SIZ[i % SIZ.length],
     price: PRI[i % PRI.length], ar: RAT[(i * 3) % RAT.length], color: PAL[(i * 5) % PAL.length], hm: i % 4 !== 3
   }));
+  ALL.forEach((w) => { ITEMS[w.key] = w; });
 
   // 작품 목록: 마우스를 0.25초 올리면 한 줄로 크게 보기(스크롤하며 지나갈 때는 펼치지 않음), 클릭하면 고정
   // 좁은 화면(600px 이하)에서는 한 줄 보기가 세로 목록으로 바뀌고 작품마다 정보가 붙음
@@ -316,7 +367,8 @@
   fetch('/api/catalog').then((r) => r.json()).then((d) => { QUIZ = d.quiz; BUDGETS = d.budgets; OWNED = d.owned || []; renderQuiz(); renderGroups(); renderOwned(); })
     .catch(() => { $('cErr').textContent = '작품 목록을 불러오지 못했어요. 새로고침해 주세요.'; });
 
-  const cardHtml = (c, pre) => `<div class="cardw"><div class="card"><div class="img" style="aspect-ratio:${c.ar};background:${c.color}"></div><span class="badge key" style="margin-top:10px">큐레이터 선정</span><p class="t">${esc(c.title)} · ${esc(c.artist)}</p><p class="p">${esc(c.medium)} · ${Number(c.price).toLocaleString('ko-KR')}만 원</p><p class="r">${esc(c.reason)}</p></div>${earHtml(pre + c.id, c.title)}</div>`;
+  const cardHtml = (c, pre) => { ITEMS[pre + c.id] = { title: c.title, artist: c.artist, price: Number(c.price).toLocaleString('ko-KR') + '만 원', medium: c.medium, ar: c.ar, color: c.color }; return cardHtml0(c, pre); };
+  const cardHtml0 = (c, pre) => `<div class="cardw"><div class="card"><div class="img" style="aspect-ratio:${c.ar};background:${c.color}"></div><span class="badge key" style="margin-top:10px">큐레이터 선정</span><p class="t">${esc(c.title)} · ${esc(c.artist)}</p><p class="p">${esc(c.medium)} · ${Number(c.price).toLocaleString('ko-KR')}만 원</p><p class="r">${esc(c.reason)}</p></div>${earHtml(pre + c.id, c.title)}</div>`;
   async function recommend(force) {
     $('cErr').textContent = '';
     $('cGo').disabled = true; cShow('cLoad');
@@ -355,5 +407,6 @@
   $('cCancel').onclick = () => cCtrl && cCtrl.abort();
   document.querySelectorAll('[data-requiz]').forEach((b) => b.addEventListener('click', () => cShow('cQuiz')));
 
+  syncNav();
   route();
 })();
