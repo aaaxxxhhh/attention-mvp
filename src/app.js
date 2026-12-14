@@ -266,6 +266,11 @@
     answers: QS.map((x, i) => ({ q: x.q, a: ans(i).value, followQ: fw(i).hidden ? '' : x.f, followA: fw(i).hidden ? '' : fol(i).value }))
   });
 
+  // [발표용] 오류 체험 토글: AI를 부르지 않고 실패 화면을 보여 줌. 실제 출시 배포 전 이 블록과 index.html의 토글을 삭제
+  const simOn = (id) => !!$(id) && $(id).getAttribute('aria-pressed') === 'true';
+  const simOff = (id) => { if ($(id)) $(id).setAttribute('aria-pressed', 'false'); };
+  ['aSim', 'cSim'].forEach((id) => { if (!$(id)) return; $(id).onclick = () => { const on = !simOn(id); $(id).setAttribute('aria-pressed', String(on)); toast(on ? '오류 체험을 켰어요. AI가 실패했을 때 화면을 보여 드려요' : '오류 체험을 껐어요'); }; });
+
   async function makeDraft() {
     $('aErr').textContent = '';
     const p = payload();
@@ -276,7 +281,7 @@
     $('aCancel').hidden = true; const tc = setTimeout(() => { $('aCancel').hidden = false; }, 2000);
     aCtrl = new AbortController();
     try {
-      const [d] = await Promise.all([post('/api/draft', p, aCtrl.signal), wait(MIN_WAIT)]);
+      const [d] = await Promise.all([post('/api/draft', { ...p, simulate: simOn('aSim') ? 'fail' : undefined }, aCtrl.signal), wait(MIN_WAIT)]);
       stop(); draft = d; draft.edited = { short: d.short, long: d.long }; kind = d.fallback ? 'long' : 'short'; editing = false;
       d.fallback ? renderFail(d) : renderDraft();
     } catch (e) {
@@ -341,7 +346,7 @@
   $('aSubmit').onclick = () => { if (editing) { draft.edited[kind] = $('draftEdit').value; editing = false; renderDraft(); } toast('게시 요청을 보냈어요 · MVP라 실제로 저장되지는 않아요'); };
   $('aSelf').onclick = () => { draft = { short: '', long: [...$('aPile').querySelectorAll('li')].map((li) => li.textContent).join('\n\n'), used_words: [], points: [], badge: '직접 작성', meta: null }; draft.edited = { short: '', long: draft.long }; kind = 'long'; editing = true; renderDraft(); $('aMeta').innerHTML = ''; };
   $('aAsk').onclick = () => toast('큐레이터 작성 요청을 보냈어요 · MVP라 실제로 저장되지는 않아요');
-  $('aGo').onclick = makeDraft; $('aRegen').onclick = makeDraft; $('aRetry').onclick = makeDraft;
+  $('aGo').onclick = makeDraft; $('aRegen').onclick = makeDraft; $('aRetry').onclick = () => { simOff('aSim'); makeDraft(); };
   $('aCancel').onclick = () => aCtrl && aCtrl.abort();
   document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { editing = false; aShow('aWrite'); syncMore(); }));
 
@@ -377,7 +382,7 @@
     $('cCancel').hidden = true; const tc = setTimeout(() => { $('cCancel').hidden = false; }, 2000);
     cCtrl = new AbortController();
     try {
-      const [d] = await Promise.all([post('/api/recommend', { picked, owned, ...sel }, cCtrl.signal), wait(MIN_WAIT)]);
+      const [d] = await Promise.all([post('/api/recommend', { picked, owned, ...sel, simulate: force !== 'real' && simOn('cSim') ? 'fail' : undefined }, cCtrl.signal), wait(MIN_WAIT)]);
       stop();
       const items = d.items || [], alt = d.alt && (d.alt.items || []).length ? d.alt : null;
       cShow('cResult');
@@ -403,7 +408,7 @@
     } finally { clearTimeout(tc); renderQuiz(); }
   }
   $('cGo').onclick = () => recommend(); $('cAgain').onclick = () => recommend(); $('cRetry').onclick = () => recommend();
-  $('cRetry2').onclick = () => recommend();
+  $('cRetry2').onclick = () => { simOff('cSim'); recommend('real'); };
   $('cCancel').onclick = () => cCtrl && cCtrl.abort();
   document.querySelectorAll('[data-requiz]').forEach((b) => b.addEventListener('click', () => cShow('cQuiz')));
 
