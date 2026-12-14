@@ -1,0 +1,11 @@
+{
+  "name": "attention-mvp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "attention MVP v1 — 신진 작가를 고객에게 소개하는 AI 큐레이터 (aaa.attn)",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "node scripts/check.mjs"
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "outputDirectory": "src",
+  "functions": { "api/*.js": { "maxDuration": 60 } }
+}
