@@ -115,7 +115,7 @@ export default async function handler(req, res) {
   const topPicked = mode(KEYS.flatMap(([k]) => picked.map((p) => p[k])), 2);
 
   const card = (c, reason) => ({
-    id: c.id, title: c.title, artist: c.artist, price: c.price, color: c.color, ar: c.ar, medium: c.medium,
+    id: c.id, title: c.title, artist: c.artist, price: c.price, color: c.color, ar: c.ar, medium: c.medium, img: c.img || '',
     overlaps: c.ov.map((o) => `${o.label} ${o.value}${o.picked ? `(고른 작품 ${o.picked})` : ''}${o.fromOwned.length ? `(소장품: ${o.fromOwned.join('·')})` : ''}`),
     ownedMention: allowOwned.has(c.id), reason: String(reason || '').replace(SOURCE_LABEL, '').trim()
   });
