@@ -70,6 +70,43 @@ label.f { display: block; margin-top: 16px; font-size: 14px; font-weight: 500; }
 .card .t { margin: 10px 0 0; font-size: 16px; font-weight: 500; }
 .card .p { margin: 2px 0 0; font-size: 14px; color: var(--sub); }
 .card .r { margin: 6px 0 0; font-size: 14px; }
+/* 홈 작품 목록: 마우스를 올리면 한 줄로 크게 보기 */
+.cq { container-type: inline-size; }
+.sechead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 16px; }
+.sechead h2 { margin-top: 6px; }
+.thumbs { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 16px; margin-top: 20px; }
+.thumbs .cardw { width: clamp(140px, 40vw, 180px); }
+.thumb { display: block; width: 100%; padding: 0; margin: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.thumb .img { width: 100%; transition: filter .2s; }
+.cardw:hover .thumb .img { filter: brightness(.97); }
+.thumb .t { margin: 10px 0 0; font-size: 15px; font-weight: 500; }
+.thumb .p, .sinfo .p, .scap .p { margin: 2px 0 0; font-size: 14px; color: var(--sub); }
+.strip { display: flex; align-items: flex-start; gap: 16px; overflow-x: auto; padding-bottom: 8px; margin-top: 20px; }
+.sitem { flex: none; transition: opacity .2s; }
+.sitem.dim { opacity: .35; }
+.scard { height: clamp(240px, 44vw, 440px); }
+.scard .thumb, .scard .img { height: 100%; }
+.scap { display: none; }
+.scap .t { margin: 10px 0 0; font-size: 16px; font-weight: 500; }
+.sinfo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--ink); }
+.big { margin: 0; font-size: 22px; font-weight: 500; }
+.savebtn { text-decoration: none; gap: 8px; }
+.savebtn .mini { position: relative; display: inline-block; width: 16px; height: 20px; border: 1px solid var(--ink); background: #fff; clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%); }
+.savebtn .mini::after { content: ""; position: absolute; top: -1px; right: -1px; width: 8px; height: 8px; background: var(--ink); clip-path: polygon(0 0, 0 100%, 100% 100%); }
+.savebtn[aria-pressed="true"] .mini::after { background: var(--ear); }
+.more { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 0 8px; }
+.dots span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); margin: 0 3px; animation: dp 1s infinite alternate; }
+.dots span:nth-child(2) { animation-delay: .2s; } .dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes dp { from { opacity: .2; } to { opacity: 1; } }
+/* 좁은 화면: 한 줄 보기를 세로 목록으로, 작품마다 정보 표시 */
+@container (max-width: 600px) {
+  .strip { flex-direction: column; align-items: stretch; gap: 32px; overflow-x: visible; }
+  .sitem.dim { opacity: 1; }
+  .scard { width: 100%; height: auto; }
+  .scap { display: block; }
+  .sinfo { display: none; }
+}
+
 /* 관심 작품 표시: 평소엔 숨김 → 마우스 올리면 흰 접힘 → 클릭하면 하늘색 */
 .ear { --s: 0px; position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; padding: 0; margin: 0; background: none; cursor: pointer; z-index: 2; }
 .ear:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }

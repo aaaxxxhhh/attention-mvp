@@ -55,7 +55,7 @@
   }
 
   /* ---------- 관심 작품(체험 모드: 이 창에서만 유지) ---------- */
-  const saved = new Set(['c0', 'c3']);
+  const saved = new Set(['c0', 'c3', 'a1', 'a6']);
   function earHtml(key, name) {
     const on = saved.has(key);
     return `<button type="button" class="ear" data-ear="${esc(key)}" data-name="${esc(name)}" aria-pressed="${on}" aria-label="${esc(name)} ${on ? '관심 작품에서 빼기' : '관심 작품에 담기'}"><span class="cut"></span><span class="fw"><span class="flap"></span></span></button>`;
@@ -65,18 +65,105 @@
     e.preventDefault(); e.stopPropagation();
     const k = b.dataset.ear, on = !saved.has(k);
     on ? saved.add(k) : saved.delete(k);
-    document.querySelectorAll(`[data-ear="${CSS.escape(k)}"]`).forEach((x) => { x.setAttribute('aria-pressed', String(on)); x.setAttribute('aria-label', `${x.dataset.name} ${on ? '관심 작품에서 빼기' : '관심 작품에 담기'}`); });
+    document.querySelectorAll(`[data-ear="${CSS.escape(k)}"]`).forEach((x) => {
+      x.setAttribute('aria-pressed', String(on)); x.setAttribute('aria-label', `${x.dataset.name} ${on ? '관심 작품에서 빼기' : '관심 작품에 담기'}`);
+      const t = x.querySelector('.st'); if (t) t.textContent = on ? '관심 작품에서 빼기' : '관심 작품에 담기';
+    });
     toast(on ? '관심 작품에 담았어요 · 체험 모드라 이 창에서만 보관돼요' : '관심 작품에서 뺐어요');
   });
 
   /* ---------- 홈 ---------- */
-  const HOME = [
-    ['빛의 층위 No.3', '김○○', '180만 원', '4 / 5', '#C9B79C'], ['새벽의 결', '이○○', '95만 원', '1 / 1', '#8FA3B8'],
-    ['물의 기억', '박○○', '120만 원', '3 / 2', '#7D8C99'], ['오후의 정원', '최○○', '68만 원', '3 / 4', '#B8C4A5'],
-    ['붉은 언덕', '정○○', '240만 원', '4 / 5', '#D8A48F'], ['조용한 방', '한○○', '150만 원', '2 / 3', '#A89BB5'],
-    ['겹의 풍경', '윤○○', '310만 원', '16 / 11', '#6F7F6A'], ['흰 그림자', '서○○', '85만 원', '1 / 1', '#D9C3C3']
-  ];
-  $('homeCards').innerHTML = HOME.map(([t, a, p, ar, c], i) => `<div class="cardw"><div class="card"><div class="img" style="aspect-ratio:${ar};background:${c}"></div><p class="t">${esc(t)} · ${esc(a)}</p><p class="p">${esc(p)}</p></div>${earHtml('c' + i, t)}</div>`).join('');
+  const CUR = [
+    { title: '빛의 층위 No.3', artist: '김○○', price: '180만 원', medium: '캔버스에 아크릴', size: '72.7×60.6cm', ar: '4 / 5', color: '#C9B79C', hm: true },
+    { title: '새벽의 결', artist: '이○○', price: '95만 원', medium: '캔버스에 아크릴', size: '53×53cm', ar: '1 / 1', color: '#8FA3B8', hm: true },
+    { title: '물의 기억', artist: '박○○', price: '120만 원', medium: '피그먼트 프린트', size: '60×40cm', ar: '3 / 2', color: '#7D8C99', hm: false },
+    { title: '오후의 정원', artist: '최○○', price: '68만 원', medium: '종이에 수채', size: '41×31cm', ar: '3 / 4', color: '#B8C4A5', hm: true },
+    { title: '붉은 언덕', artist: '정○○', price: '240만 원', medium: '캔버스에 유채', size: '90.9×72.7cm', ar: '4 / 5', color: '#D8A48F', hm: true },
+    { title: '조용한 방', artist: '한○○', price: '150만 원', medium: '장지에 채색', size: '45×65cm', ar: '2 / 3', color: '#A89BB5', hm: true },
+    { title: '겹의 풍경', artist: '윤○○', price: '310만 원', medium: '캔버스에 혼합재료', size: '116.8×80.3cm', ar: '16 / 11', color: '#6F7F6A', hm: true },
+    { title: '흰 그림자', artist: '서○○', price: '85만 원', medium: '젤라틴 실버 프린트', size: '50×50cm', ar: '1 / 1', color: '#D9C3C3', hm: false }
+  ].map((w, i) => ({ ...w, key: 'c' + i, no: `(${i + 1}) ${w.artist}` }));
+  const PAL = ['#C9B79C', '#8FA3B8', '#D8A48F', '#6F7F6A', '#E3D5B8', '#A89BB5', '#B8C4A5', '#D9C3C3', '#7D8C99', '#CDB8A0', '#9FB0A0', '#C4A3A3'];
+  const RAT = ['4 / 5', '1 / 1', '3 / 2', '3 / 4', '2 / 3', '16 / 11', '4 / 5', '1 / 1'];
+  const MED = ['캔버스에 아크릴', '종이에 수채', '캔버스에 유채', '피그먼트 프린트', '장지에 채색', '캔버스에 혼합재료'];
+  const SIZ = ['53×45.5cm', '41×31cm', '72.7×60.6cm', '60×40cm', '45×65cm', '90.9×72.7cm'];
+  const PRI = ['68만 원', '95만 원', '120만 원', '150만 원', '180만 원', '240만 원', '310만 원', '85만 원'];
+  const ALL_MAX = 48, ALL_STEP = 8;
+  const ALL = Array.from({ length: ALL_MAX }, (_, i) => ({
+    key: 'a' + i, title: '작품 ' + String(i + 1).padStart(2, '0'), artist: '작가○○', medium: MED[i % MED.length], size: SIZ[i % SIZ.length],
+    price: PRI[i % PRI.length], ar: RAT[(i * 3) % RAT.length], color: PAL[(i * 5) % PAL.length], hm: i % 4 !== 3
+  }));
+
+  // 작품 목록: 마우스를 0.25초 올리면 한 줄로 크게 보기(스크롤하며 지나갈 때는 펼치지 않음), 클릭하면 고정
+  // 좁은 화면(600px 이하)에서는 한 줄 보기가 세로 목록으로 바뀌고 작품마다 정보가 붙음
+  function gallery(sec, getItems, mode) {
+    const body = sec.querySelector('[data-body]'), closeBtn = sec.querySelector('[data-close]');
+    let hover = null, pinned = null, timer = null, waitI = null, settleUntil = 0, isStrip = false;
+    const cur = () => (pinned ?? hover);
+    const cancel = () => { clearTimeout(timer); timer = null; };
+    const label = (w) => `${esc(w.title)} · ${esc(w.artist)} 크게 보기`;
+    const saveBtn = (w) => { const on = saved.has(w.key); return `<button type="button" class="txt savebtn" data-ear="${w.key}" data-name="${esc(w.title)}" aria-pressed="${on}" aria-label="${esc(w.title)} ${on ? '관심 작품에서 빼기' : '관심 작품에 담기'}"><span class="mini" aria-hidden="true"></span><span class="st">${on ? '관심 작품에서 빼기' : '관심 작품에 담기'}</span></button>`; };
+    const infoHtml = (a) => `<div style="min-width:0"><div class="row" style="margin:0 0 10px;gap:6px">${mode === 'cur' ? '<span class="badge key">큐레이터 선정</span>' : ''}${a.hm ? '<span class="badge line">Human Made</span>' : ''}</div><p class="big">${esc(a.title)} · ${esc(a.artist)}</p><p class="p">${esc(a.medium)} · ${esc(a.size)}</p></div>`
+      + `<div class="row" style="margin:0;gap:12px 20px"><p class="big">${esc(a.price)}</p>${saveBtn(a)}<a class="pill" href="#/taste">비슷한 작품 추천받기</a></div>`;
+    function drawGrid() {
+      isStrip = false; closeBtn.hidden = true;
+      body.innerHTML = `<div class="${mode === 'cur' ? 'thumbs' : 'cards'}">` + getItems().map((w, i) => `<div class="cardw"><button type="button" class="thumb" data-i="${i}" aria-label="${label(w)}"><div class="img" style="aspect-ratio:${w.ar};background:${w.color}"></div>${mode === 'cur' ? `<p class="mono" style="margin:8px 0 0">${esc(w.no)}</p>` : `<p class="t">${esc(w.title)} · ${esc(w.artist)}</p><p class="p">${esc(w.price)}</p>`}</button>${earHtml(w.key, w.title)}</div>`).join('') + '</div>';
+      if (mode === 'all') moreState();
+    }
+    function drawStrip() {
+      isStrip = true; closeBtn.hidden = false;
+      body.innerHTML = '<div class="strip">' + getItems().map((w, i) => `<div class="sitem"><div class="cardw scard" style="aspect-ratio:${w.ar}"><button type="button" class="thumb" data-i="${i}" aria-label="${label(w)}"><div class="img" style="background:${w.color}"></div></button>${earHtml(w.key, w.title)}</div><div class="scap"><p class="t">${esc(w.title)} · ${esc(w.artist)}</p><p class="p">${esc(w.price)} · ${esc(w.medium)} · ${esc(w.size)}</p></div></div>`).join('') + '</div><div class="sinfo"></div>';
+      if (mode === 'all') moreState();
+      setActive();
+      // 펼친 작품이 보이도록: 넓은 화면은 한 줄 안에서 가로로, 좁은 화면은 페이지를 세로로 이동
+      const strip = body.querySelector('.strip'), it = strip.children[cur()];
+      if (!it) return;
+      if (getComputedStyle(strip).flexDirection === 'row') strip.scrollLeft = Math.max(0, it.offsetLeft - strip.offsetLeft - (strip.clientWidth - it.offsetWidth) / 2);
+      else it.scrollIntoView({ block: 'center' });
+    }
+    function setActive() {
+      const c = cur(), items = getItems();
+      body.querySelectorAll('.sitem').forEach((el, i) => el.classList.toggle('dim', i !== c));
+      body.querySelector('.sinfo').innerHTML = infoHtml(items[Math.min(c, items.length - 1)]);
+    }
+    function show(i) { hover = i; if (isStrip) setActive(); else { settleUntil = Date.now() + 350; drawStrip(); } }
+    body.addEventListener('mousemove', (e) => {
+      if (e.target.closest('.ear')) { cancel(); return; }
+      const t = e.target.closest('.thumb');
+      if (!t) { if (!isStrip) { cancel(); waitI = null; } return; }
+      const i = Number(t.dataset.i);
+      if (!isStrip) { if (!timer || waitI !== i) { waitI = i; cancel(); timer = setTimeout(() => { timer = null; show(i); }, 250); } }
+      else if (pinned === null && hover !== i && Date.now() > settleUntil) show(i);
+    });
+    body.addEventListener('click', (e) => {
+      const t = e.target.closest('.thumb'); if (!t) return;
+      cancel(); waitI = null; const i = Number(t.dataset.i);
+      pinned = pinned === i ? null : i; show(i);
+    });
+    sec.addEventListener('mouseleave', () => { cancel(); waitI = null; if (pinned === null && isStrip) { hover = null; drawGrid(); } });
+    closeBtn.addEventListener('click', () => { cancel(); hover = null; pinned = null; drawGrid(); sec.scrollIntoView({ block: 'start' }); });
+    drawGrid();
+    return { draw: () => (isStrip ? drawStrip() : drawGrid()), isOpen: () => isStrip };
+  }
+
+  gallery($('galCur'), () => CUR, 'cur');
+  let allCount = 12, loading = false;
+  const more = $('allMore');
+  function moreState() {
+    const open = allGal && allGal.isOpen();
+    more.hidden = open;
+    more.innerHTML = allCount < ALL_MAX
+      ? '<span class="dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="hint" style="margin:0">작품을 더 불러오고 있어요</span>'
+      : '<span class="hint" style="margin:0">이번 주 작품을 다 봤어요. <a href="#/taste" style="text-decoration:underline">취향 진단</a>으로 나에게 맞는 작품을 더 찾아보세요.</span>';
+  }
+  let allGal = null;
+  allGal = gallery($('galAll'), () => ALL.slice(0, allCount), 'all');
+  const io = new IntersectionObserver((ents) => {
+    if (!ents[0].isIntersecting || loading || allCount >= ALL_MAX || allGal.isOpen() || $('v-home').hidden) return;
+    loading = true;
+    setTimeout(() => { allCount = Math.min(ALL_MAX, allCount + ALL_STEP); loading = false; allGal.draw(); io.unobserve(more); io.observe(more); }, 600);
+  }, { rootMargin: '200px' });
+  io.observe(more);
 
   /* ---------- 작가: 소개글 ---------- */
   const QS = [
