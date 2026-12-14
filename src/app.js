@@ -1,6 +1,6 @@
 // attention MVP v1 · aaa.attn
 // 화면: 홈(C0-01) · 작가 소개글(A2-01→A2-02) · 고객 취향 추천(C1-01→C2-01)
-// AI 3장면: 대기(3단계 진행 문구·취소) · 결과(배지·핵심 3줄·복사·면책 고지) · 오류(오류 체험·다시 시도·대체 수단)
+// AI 3장면: 대기(3단계 진행 문구·취소) · 결과(배지·핵심 3줄·복사·면책 고지) · 오류(다시 시도·대체 수단)
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -253,16 +253,13 @@
     QS.forEach((_, i) => { ans(i).value = ''; fol(i).value = ''; syncFollow(i); });
     syncMore();
   };
-  const simBtn = (id) => { $(id).onclick = () => { const on = $(id).getAttribute('aria-pressed') !== 'true'; $(id).setAttribute('aria-pressed', String(on)); toast(on ? '오류 체험을 켰어요. AI가 실패했을 때 화면을 보여 드려요' : '오류 체험을 껐어요'); }; };
-  simBtn('aSim'); simBtn('cSim');
 
   const aShow = (id) => { ['aWrite', 'aLoad', 'aResult', 'aFail'].forEach((x) => { $(x).hidden = x !== id; }); showDisc(id === 'aResult' ? 'artist' : null); window.scrollTo(0, 0); };
   let draft = null, kind = 'short', editing = false, aCtrl = null;
   const payload = () => ({
     work: { title: $('wTitle').value, medium: $('wMedium').value, size: $('wSize').value, year: $('wYear').value },
     notes: $('wNotes').value,
-    answers: QS.map((x, i) => ({ q: x.q, a: ans(i).value, followQ: fw(i).hidden ? '' : x.f, followA: fw(i).hidden ? '' : fol(i).value })),
-    simulate: $('aSim').getAttribute('aria-pressed') === 'true' ? 'fail' : undefined
+    answers: QS.map((x, i) => ({ q: x.q, a: ans(i).value, followQ: fw(i).hidden ? '' : x.f, followA: fw(i).hidden ? '' : fol(i).value }))
   });
 
   async function makeDraft() {
@@ -340,7 +337,7 @@
   $('aSubmit').onclick = () => { if (editing) { draft.edited[kind] = $('draftEdit').value; editing = false; renderDraft(); } toast('게시 요청을 보냈어요 · MVP라 실제로 저장되지는 않아요'); };
   $('aSelf').onclick = () => { draft = { short: '', long: [...$('aPile').querySelectorAll('li')].map((li) => li.textContent).join('\n\n'), used_words: [], points: [], badge: '직접 작성', meta: null }; draft.edited = { short: '', long: draft.long }; kind = 'long'; editing = true; renderDraft(); $('aMeta').innerHTML = ''; };
   $('aAsk').onclick = () => toast('큐레이터 작성 요청을 보냈어요 · MVP라 실제로 저장되지는 않아요');
-  $('aGo').onclick = makeDraft; $('aRegen').onclick = makeDraft; $('aRetry').onclick = () => { $('aSim').setAttribute('aria-pressed', 'false'); makeDraft(); };
+  $('aGo').onclick = makeDraft; $('aRegen').onclick = makeDraft; $('aRetry').onclick = makeDraft;
   $('aCancel').onclick = () => aCtrl && aCtrl.abort();
   document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { editing = false; aShow('aWrite'); syncMore(); }));
 
@@ -376,8 +373,7 @@
     $('cCancel').hidden = true; const tc = setTimeout(() => { $('cCancel').hidden = false; }, 2000);
     cCtrl = new AbortController();
     try {
-      const simulate = force === 'real' ? undefined : $('cSim').getAttribute('aria-pressed') === 'true' ? 'fail' : undefined;
-      const [d] = await Promise.all([post('/api/recommend', { picked, owned, ...sel, simulate }, cCtrl.signal), wait(MIN_WAIT)]);
+      const [d] = await Promise.all([post('/api/recommend', { picked, owned, ...sel }, cCtrl.signal), wait(MIN_WAIT)]);
       stop();
       const items = d.items || [], alt = d.alt && (d.alt.items || []).length ? d.alt : null;
       cShow('cResult');
@@ -403,7 +399,7 @@
     } finally { clearTimeout(tc); renderQuiz(); }
   }
   $('cGo').onclick = () => recommend(); $('cAgain').onclick = () => recommend(); $('cRetry').onclick = () => recommend();
-  $('cRetry2').onclick = () => { $('cSim').setAttribute('aria-pressed', 'false'); recommend('real'); };
+  $('cRetry2').onclick = () => recommend();
   $('cCancel').onclick = () => cCtrl && cCtrl.abort();
   document.querySelectorAll('[data-requiz]').forEach((b) => b.addEventListener('click', () => cShow('cQuiz')));
 

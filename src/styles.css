@@ -26,7 +26,9 @@ img { max-width: 100%; }
 .pill:hover:not(:disabled) { background: var(--key); border-color: var(--key); color: #fff; }
 .pill:active:not(:disabled) { background: var(--key2); }
 .pill:disabled { opacity: .35; cursor: not-allowed; }
-.pill.dark { border-color: #F9F9F6; color: #F9F9F6; }
+.pill-dark { border-color: #F9F9F6; color: #F9F9F6; }
+.pill-dark:hover { background: #F9F9F6 !important; border-color: #F9F9F6 !important; color: var(--ink) !important; }
+.pill-lg { min-height: 60px; padding: 0 44px; font-size: 18px; }
 .txt { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
 .txt:hover { opacity: .55; }
 .chip { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--ink); border-radius: 999px; background: transparent; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
@@ -182,6 +184,10 @@ details.meta td:first-child { width: 120px; }
   .pill { width: 100%; }
   .row .txt { min-height: 40px; }
 }
+
+/* 취향 진단: 추천 버튼 영역을 선택 항목과 구분 */
+.cta-box { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--ink); }
+@media (max-width: 520px) { .cta-box { flex-direction: column; align-items: stretch; text-align: center; } }
 
 /* 로그인·마이페이지 */
 .narrow { max-width: 640px; }
