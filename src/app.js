@@ -1,0 +1,272 @@
+// attention MVP v1 · aaa.attn
+// 화면: 홈(C0-01) · 작가 소개글(A2-01→A2-02) · 고객 취향 추천(C1-01→C2-01)
+// AI 3장면: 대기(3단계 진행 문구·취소) · 결과(배지·핵심 3줄·복사·면책 고지) · 오류(오류 체험·다시 시도·대체 수단)
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const len = (s) => [...String(s || '').trim()].length;
+  const MIN_WAIT = 2400; // 대기 장면을 2~3초 보여 줌(진행 문구 3단계)
+
+  /* ---------- 공통: 라우팅·알림·면책 ---------- */
+  const DISC = {
+    artist: 'AI 초안은 작가님 답변만으로 만들었어요. 게시 전 작가님 확인과 큐레이터 검토를 거쳐 고객에게 소개돼요. 수상·전시 이력처럼 작가님이 말하지 않은 사실은 넣지 않아요.',
+    taste: '추천은 큐레이터가 선정한 판매 작품 안에서, 고르신 작품과의 공통점을 근거로 고른 참고 정보예요. 작품 가치나 투자 수익을 보장하지 않아요.'
+  };
+  function showDisc(key) {
+    $('disc').hidden = !key; document.body.classList.toggle('has-disc', !!key);
+    if (key) $('discText').textContent = DISC[key];
+  }
+  let toastT = null;
+  function toast(html) {
+    clearTimeout(toastT); $('toast').innerHTML = html; $('toast').hidden = false;
+    toastT = setTimeout(() => { $('toast').hidden = true; }, 2000);
+  }
+  function route() {
+    const v = (location.hash.replace('#/', '') || 'home').split('?')[0];
+    const view = ['home', 'artist', 'taste'].includes(v) ? v : 'home';
+    document.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== view; });
+    document.querySelectorAll('[data-nav]').forEach((a) => { if (a.dataset.nav === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    showDisc(view === 'artist' && !$('aResult').hidden ? 'artist' : view === 'taste' && !$('cResult').hidden ? 'taste' : null);
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route);
+
+  async function post(url, body, signal) {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { const e = new Error(data.message || '잠시 문제가 생겼어요'); e.code = data.error; throw e; }
+    return data;
+  }
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  // 대기 장면: 단계 문구를 순서대로 진행
+  function runSteps(listId, labels) {
+    const el = $(listId);
+    const draw = (k) => { el.innerHTML = labels.map((t, i) => `<li class="${i < k ? 'done' : i === k ? 'now' : ''}"><span>${esc(t)}</span><span class="mono">${i < k ? '완료' : i === k ? '진행 중' : '대기'}</span></li>`).join(''); };
+    draw(0);
+    const t1 = setTimeout(() => draw(1), 800), t2 = setTimeout(() => draw(2), 1600);
+    return () => { clearTimeout(t1); clearTimeout(t2); draw(labels.length); };
+  }
+  function metaHtml(m, extra) {
+    if (!m) return '';
+    const rows = [['모델', m.model || '-'], ['걸린 시간', m.ms != null ? (m.ms / 1000).toFixed(1) + '초' : '-'],
+      ['시도 기록', (m.log || []).map((l) => `${l.try}차 ${esc(l.model || '')} ${(l.ms / 1000).toFixed(1)}초 · ${esc(l.result)}`).join('<br>') || '-'], ...(extra || [])];
+    return '<summary>테스트 정보 (발표·검수용)</summary><table>' + rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join('') + '</table>';
+  }
+
+  /* ---------- 관심 작품(체험 모드: 이 창에서만 유지) ---------- */
+  const saved = new Set(['c0', 'c3']);
+  function earHtml(key, name) {
+    const on = saved.has(key);
+    return `<button type="button" class="ear" data-ear="${esc(key)}" data-name="${esc(name)}" aria-pressed="${on}" aria-label="${esc(name)} ${on ? '관심 작품에서 빼기' : '관심 작품에 담기'}"><span class="cut"></span><span class="fw"><span class="flap"></span></span></button>`;
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ear]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const k = b.dataset.ear, on = !saved.has(k);
+    on ? saved.add(k) : saved.delete(k);
+    document.querySelectorAll(`[data-ear="${CSS.escape(k)}"]`).forEach((x) => { x.setAttribute('aria-pressed', String(on)); x.setAttribute('aria-label', `${x.dataset.name} ${on ? '관심 작품에서 빼기' : '관심 작품에 담기'}`); });
+    toast(on ? '관심 작품에 담았어요 · 체험 모드라 이 창에서만 보관돼요' : '관심 작품에서 뺐어요');
+  });
+
+  /* ---------- 홈 ---------- */
+  const HOME = [
+    ['빛의 층위 No.3', '김○○', '180만 원', '4 / 5', '#C9B79C'], ['새벽의 결', '이○○', '95만 원', '1 / 1', '#8FA3B8'],
+    ['물의 기억', '박○○', '120만 원', '3 / 2', '#7D8C99'], ['오후의 정원', '최○○', '68만 원', '3 / 4', '#B8C4A5'],
+    ['붉은 언덕', '정○○', '240만 원', '4 / 5', '#D8A48F'], ['조용한 방', '한○○', '150만 원', '2 / 3', '#A89BB5'],
+    ['겹의 풍경', '윤○○', '310만 원', '16 / 11', '#6F7F6A'], ['흰 그림자', '서○○', '85만 원', '1 / 1', '#D9C3C3']
+  ];
+  $('homeCards').innerHTML = HOME.map(([t, a, p, ar, c], i) => `<div class="cardw"><a class="card" href="#/taste"><div class="img" style="aspect-ratio:${ar};background:${c}"></div><p class="t">${esc(t)} · ${esc(a)}</p><p class="p">${esc(p)}</p></a>${earHtml('c' + i, t)}</div>`).join('');
+
+  /* ---------- 작가: 소개글 ---------- */
+  const QS = [
+    { q: '이 작품을 한 문장으로 소개한다면 뭐라고 말하고 싶나요?', f: '그 문장에서 가장 중요한 단어 하나를 고른다면요?' },
+    { q: '이 재료와 기법을 고른 이유가 있나요?', f: '다른 재료로 했다면 무엇이 달라졌을까요?' },
+    { q: '이 작품을 시작하게 된 장면이 있다면, 그때 무엇이 보였나요?', f: '그 장면에서 가장 먼저 눈에 들어온 색은 무엇이었나요?' },
+    { q: '작업하면서 가장 오래 붙잡고 있던 부분은 어디인가요?', f: '그 부분이 어떻게 바뀌었을 때 손을 멈췄나요?' },
+    { q: '이 작품이 어떤 공간에 걸리면 좋겠나요?', f: '그 공간의 빛은 어떤 빛이었으면 하나요?' },
+    { q: '작품을 보는 사람이 무엇을 느끼면 좋겠나요?', f: '그 느낌을 처음 받았던 순간이 있었나요?' }
+  ];
+  const EX = {
+    work: ['골목의 체온', '캔버스에 유채', '90.9×72.7cm', '2026'],
+    notes: '오래된 골목을 걸으며 남은 온기를 그리는 연작을 하고 있어요. 2025년 서울에서 첫 개인전을 열었어요.',
+    a: ['해 질 녘 골목 담벼락에 남은 하루의 온기를 그린 그림이에요.', '유화는 천천히 마르니까 색을 오래 섞고 겹칠 수 있어서 골라요. 따뜻한 주황과 회색을 여러 번 겹쳤어요.', '퇴근길에 본 골목이요. 해가 지는데 벽 한쪽만 주황빛으로 물들어 있었어요.', '벽에 비친 빛의 경계요. 너무 선명하면 차갑고 흐리면 온기가 사라져서 열 번 넘게 고쳤어요.', '저녁에 조명을 낮춘 거실이요. 하루를 마치고 앉는 소파 맞은편 벽이면 좋겠어요.', '오늘도 수고했다는 위로 같은 마음이요. 지나온 하루가 따뜻하게 남아 있다는 느낌을 받았으면 해요.']
+  };
+  const FOLLOW_MIN = 15, BRIEF_UNDER = 300; // 꼬리 질문·짧게 쓰기 기준(목표 가설, 검증 전)
+  $('qList').innerHTML = QS.map((x, i) => `<div class="q"><span class="num">질문 ${i + 1} / 6</span><p class="qt">${esc(x.q)}</p>
+    <textarea class="in" rows="2" data-a="${i}" placeholder="떠오르는 대로 짧게 적어도 괜찮아요" aria-label="질문 ${i + 1} 답변"></textarea>
+    <div class="follow" data-fw="${i}" hidden><p>조금 더 듣고 싶어요 · ${esc(x.f)}</p><textarea class="in" rows="1" data-f="${i}" aria-label="질문 ${i + 1} 추가 답변" placeholder="한 줄이면 충분해요"></textarea></div></div>`).join('');
+  const ans = (i) => document.querySelector(`[data-a="${i}"]`);
+  const fol = (i) => document.querySelector(`[data-f="${i}"]`);
+  const fw = (i) => document.querySelector(`[data-fw="${i}"]`);
+  const syncFollow = (i) => { const v = ans(i).value.trim(); fw(i).hidden = !(v.length > 0 && v.length < FOLLOW_MIN); };
+  const amount = () => QS.reduce((n, _, i) => n + len(ans(i).value) + (fw(i).hidden ? 0 : len(fol(i).value)), 0) + len($('wNotes').value);
+  const syncMore = () => { $('aMore').hidden = !(QS.some((_, i) => ans(i).value.trim()) && amount() < BRIEF_UNDER); };
+  QS.forEach((_, i) => { ans(i).addEventListener('input', () => { syncFollow(i); syncMore(); }); fol(i).addEventListener('input', syncMore); });
+  $('wNotes').addEventListener('input', syncMore);
+  $('aEx').onclick = () => {
+    ['wTitle', 'wMedium', 'wSize', 'wYear'].forEach((id, k) => { $(id).value = EX.work[k]; });
+    $('wNotes').value = EX.notes;
+    QS.forEach((_, i) => { ans(i).value = EX.a[i]; fol(i).value = ''; syncFollow(i); });
+    syncMore(); toast('예시 답변을 채웠어요');
+  };
+  $('aClear').onclick = () => {
+    ['wTitle', 'wMedium', 'wSize', 'wYear', 'wNotes'].forEach((id) => { $(id).value = ''; });
+    QS.forEach((_, i) => { ans(i).value = ''; fol(i).value = ''; syncFollow(i); });
+    syncMore();
+  };
+  const simBtn = (id) => { $(id).onclick = () => { const on = $(id).getAttribute('aria-pressed') !== 'true'; $(id).setAttribute('aria-pressed', String(on)); toast(on ? '오류 체험을 켰어요. AI가 실패했을 때 화면을 보여 드려요' : '오류 체험을 껐어요'); }; };
+  simBtn('aSim'); simBtn('cSim');
+
+  const aShow = (id) => { ['aWrite', 'aLoad', 'aResult', 'aFail'].forEach((x) => { $(x).hidden = x !== id; }); showDisc(id === 'aResult' ? 'artist' : null); window.scrollTo(0, 0); };
+  let draft = null, kind = 'short', editing = false, aCtrl = null;
+  const payload = () => ({
+    work: { title: $('wTitle').value, medium: $('wMedium').value, size: $('wSize').value, year: $('wYear').value },
+    notes: $('wNotes').value,
+    answers: QS.map((x, i) => ({ q: x.q, a: ans(i).value, followQ: fw(i).hidden ? '' : x.f, followA: fw(i).hidden ? '' : fol(i).value })),
+    simulate: $('aSim').getAttribute('aria-pressed') === 'true' ? 'fail' : undefined
+  });
+
+  async function makeDraft() {
+    $('aErr').textContent = '';
+    const p = payload();
+    if (!p.work.title.trim()) { $('aErr').textContent = '작품명을 입력해 주세요.'; return; }
+    if (!p.answers.some((x) => x.a.trim())) { $('aErr').textContent = '질문에 하나 이상 답해 주세요. [예시 채우기]로 먼저 둘러볼 수도 있어요.'; return; }
+    $('aGo').disabled = true; aShow('aLoad');
+    const stop = runSteps('aSteps', ['답변을 확인하고 있어요', 'AI가 작가님의 말로 초안을 엮고 있어요', '짧은 글·긴 글로 정리하고 있어요']);
+    $('aCancel').hidden = true; const tc = setTimeout(() => { $('aCancel').hidden = false; }, 2000);
+    aCtrl = new AbortController();
+    try {
+      const [d] = await Promise.all([post('/api/draft', p, aCtrl.signal), wait(MIN_WAIT)]);
+      stop(); draft = d; draft.edited = { short: d.short, long: d.long }; kind = d.fallback ? 'long' : 'short'; editing = false;
+      d.fallback ? renderFail(d) : renderDraft();
+    } catch (e) {
+      stop();
+      if (e.name === 'AbortError') { aShow('aWrite'); return; }
+      draft = null; renderFail(null, e);
+    } finally { clearTimeout(tc); $('aGo').disabled = false; }
+  }
+  function highlight(text, words) {
+    let html = esc(text);
+    [...words].sort((a, b) => b.length - a.length).forEach((w) => {
+      if (!w) return;
+      const re = new RegExp(esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+      html = html.replace(re, (m) => `<mark>${m}</mark>`);
+    });
+    return html;
+  }
+  function renderDraft() {
+    aShow('aResult');
+    const d = draft, m = d.meta || {};
+    $('aBadge').textContent = '답변 반영도 ' + (d.badge || '보통');
+    $('aPoints').innerHTML = (d.points || []).map((x) => `<li>${esc(x)}</li>`).join('');
+    $('aPointsBox').hidden = !(d.points || []).length;
+    document.querySelectorAll('[data-kind]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.kind === kind)));
+    const text = d.edited[kind] || '';
+    $('draftView').className = kind === 'short' ? 'short' : 'long';
+    $('draftView').innerHTML = highlight(text, d.used_words || []);
+    $('draftEdit').value = text; $('draftEdit').rows = kind === 'short' ? 2 : 12;
+    $('viewBox').hidden = editing; $('draftEdit').hidden = !editing;
+    $('aEdit').textContent = editing ? '고친 내용 저장하기' : '직접 고치기';
+    $('countLine').textContent = `${len(text)}자` + (kind === 'short' ? ' · 피드 카드에 보여요' : ' · 작품 상세에 보여요');
+    $('legend').hidden = !(d.used_words || []).length;
+    $('aBrief').hidden = !d.brief;
+    $('aMeta').innerHTML = metaHtml(m, [
+      ['답변 분량', `${m.amount ?? '-'}자 → ${m.brief ? '짧게 쓰기' : '기본'} (목표 ${esc(m.target || '-')})`],
+      ['자동 재생성', m.regenerated ? `1회(${esc(m.regenerated)})` : '없음'],
+      ['근거 없어 뺀 문장', (m.unsupported || []).length ? m.unsupported.map(esc).join('<br>') : '없음'],
+      ['작가 글의 이력', (m.facts || []).length ? esc(m.facts.join(' / ')) + ((m.appended || []).length ? ' · 그대로 덧붙임' : ' · 반영됨') : '없음']
+    ]);
+  }
+  function renderFail(d, e) {
+    aShow('aFail');
+    $('aFailMsg').textContent = e && e.code === 'too_many' ? '잠시 동안 요청이 많았어요. 1~2분 뒤 다시 시도해 주세요. 작성한 답변은 그대로 있어요.'
+      : d && d.simulated ? '오류 체험 중이에요. 실제로 AI 연결이 불안정하면 이렇게 안내하고, 작성한 답변은 그대로 저장해요.'
+      : '연결이 잠시 불안정해요. 작성한 답변은 그대로 저장되어 있어요.';
+    const pile = payload().answers.filter((x) => x.a.trim()).map((x) => [x.a, x.followA].filter(Boolean).join(' '));
+    $('aPile').innerHTML = pile.map((x) => `<li>${esc(x)}</li>`).join('');
+    $('aFailMeta').innerHTML = d ? metaHtml(d.meta, [['결과', '대체 처리(답변 모음)']]) : '';
+  }
+  document.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => { if (editing) draft.edited[kind] = $('draftEdit').value; kind = b.dataset.kind; renderDraft(); }));
+  $('aEdit').onclick = () => { if (editing) { draft.edited[kind] = $('draftEdit').value; toast('고친 내용을 저장했어요'); } editing = !editing; renderDraft(); if (editing) $('draftEdit').focus(); };
+  $('aCopy').onclick = async () => {
+    const text = editing ? $('draftEdit').value : draft.edited[kind];
+    try { await navigator.clipboard.writeText(text); toast('소개글을 복사했어요'); }
+    catch {
+      // 클립보드 권한이 없는 브라우저용 대체 복사
+      const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove();
+      toast(ok ? '소개글을 복사했어요' : '복사하지 못했어요. 글을 길게 눌러 복사해 주세요');
+    }
+  };
+  $('aSubmit').onclick = () => { if (editing) { draft.edited[kind] = $('draftEdit').value; editing = false; renderDraft(); } toast('게시 요청을 보냈어요 · MVP라 실제로 저장되지는 않아요'); };
+  $('aSelf').onclick = () => { draft = { short: '', long: [...$('aPile').querySelectorAll('li')].map((li) => li.textContent).join('\n\n'), used_words: [], points: [], badge: '직접 작성', meta: null }; draft.edited = { short: '', long: draft.long }; kind = 'long'; editing = true; renderDraft(); $('aMeta').innerHTML = ''; };
+  $('aAsk').onclick = () => toast('큐레이터 작성 요청을 보냈어요 · MVP라 실제로 저장되지는 않아요');
+  $('aGo').onclick = makeDraft; $('aRegen').onclick = makeDraft; $('aRetry').onclick = () => { $('aSim').setAttribute('aria-pressed', 'false'); makeDraft(); };
+  $('aCancel').onclick = () => aCtrl && aCtrl.abort();
+  document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { editing = false; aShow('aWrite'); syncMore(); }));
+
+  /* ---------- 고객: 취향 추천 ---------- */
+  let QUIZ = [], BUDGETS = [], OWNED = [], owned = [], picked = [], sel = { mats: [], budgets: [], places: [] }, cCtrl = null;
+  const GROUPS = [['mats', '재료별', ['유화', '아크릴', '수채', '사진', '한국화']], ['budgets', '예산별', null], ['places', '장소별', ['거실', '침실', '서재·작업실', '사무실']]];
+  const cShow = (id) => { ['cQuiz', 'cLoad', 'cResult', 'cErrBox'].forEach((x) => { $(x).hidden = x !== id; }); showDisc(id === 'cResult' ? 'taste' : null); window.scrollTo(0, 0); };
+  function renderQuiz() {
+    $('quiz').innerHTML = QUIZ.map((w) => { const k = picked.indexOf(w.id); return `<button type="button" data-w="${w.id}" aria-pressed="${k >= 0}" aria-label="${esc(w.medium + ' ' + w.subject + ' ' + w.tone)}"><span class="sw" style="aspect-ratio:${w.ar};background:${w.color}"></span><span class="n">${k + 1}</span><span class="tg">${esc(w.medium)} · ${esc(w.subject)} · ${esc(w.tone)}</span></button>`; }).join('');
+    const left = Math.max(0, 3 - picked.length);
+    $('cGo').disabled = left > 0;
+    $('cCount').textContent = left ? `${left}개를 더 골라 주세요` : `${picked.length}개 골랐어요`;
+  }
+  $('quiz').addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (!b) return; const id = b.dataset.w; picked = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]; renderQuiz(); });
+  function renderGroups() {
+    $('groups').innerHTML = GROUPS.map(([k, name, opts]) => `<p class="hint" style="margin-top:14px;color:var(--ink);font-weight:500">${name}</p><div class="opts">${(opts || BUDGETS).map((o) => `<button type="button" class="chip" data-g="${k}" data-o="${esc(o)}" aria-pressed="${sel[k].includes(o)}">${esc(o)}</button>`).join('')}</div>`).join('');
+  }
+  $('groups').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; const k = b.dataset.g, o = b.dataset.o; sel[k] = sel[k].includes(o) ? sel[k].filter((x) => x !== o) : [...sel[k], o]; renderGroups(); });
+  function renderOwned() {
+    $('ownedBox').innerHTML = OWNED.map((o) => `<button type="button" class="chip" data-own="${o.id}" aria-pressed="${owned.includes(o.id)}">${esc(o.title)}<span class="tag">${esc(o.source)} · ${esc(o.medium)}</span></button>`).join('');
+  }
+  $('ownedBox').addEventListener('click', (e) => { const b = e.target.closest('[data-own]'); if (!b) return; const id = b.dataset.own; owned = owned.includes(id) ? owned.filter((x) => x !== id) : [...owned, id]; renderOwned(); });
+  $('cEx').onclick = () => { picked = ['q1', 'q3', 'q8']; sel = { mats: ['유화'], budgets: ['150만~300만 원'], places: ['거실'] }; owned = ['w11']; renderQuiz(); renderGroups(); renderOwned(); toast('예시 선택을 채웠어요'); };
+  fetch('/api/catalog').then((r) => r.json()).then((d) => { QUIZ = d.quiz; BUDGETS = d.budgets; OWNED = d.owned || []; renderQuiz(); renderGroups(); renderOwned(); })
+    .catch(() => { $('cErr').textContent = '작품 목록을 불러오지 못했어요. 새로고침해 주세요.'; });
+
+  const cardHtml = (c, pre) => `<div class="cardw"><div class="card"><div class="img" style="aspect-ratio:${c.ar};background:${c.color}"></div><span class="badge key" style="margin-top:10px">큐레이터 선정</span><p class="t">${esc(c.title)} · ${esc(c.artist)}</p><p class="p">${esc(c.medium)} · ${Number(c.price).toLocaleString('ko-KR')}만 원</p><p class="r">${esc(c.reason)}</p></div>${earHtml(pre + c.id, c.title)}</div>`;
+  async function recommend(force) {
+    $('cErr').textContent = '';
+    $('cGo').disabled = true; cShow('cLoad');
+    const stop = runSteps('cSteps', ['고르신 작품을 확인하고 있어요', '비슷한 결의 작품을 찾고 있어요', '추천 이유를 정리하고 있어요']);
+    $('cCancel').hidden = true; const tc = setTimeout(() => { $('cCancel').hidden = false; }, 2000);
+    cCtrl = new AbortController();
+    try {
+      const simulate = force === 'real' ? undefined : $('cSim').getAttribute('aria-pressed') === 'true' ? 'fail' : undefined;
+      const [d] = await Promise.all([post('/api/recommend', { picked, owned, ...sel, simulate }, cCtrl.signal), wait(MIN_WAIT)]);
+      stop();
+      const items = d.items || [], alt = d.alt && (d.alt.items || []).length ? d.alt : null;
+      cShow('cResult');
+      $('cBadge').textContent = d.badge || '추천 결과';
+      $('cSummary').textContent = d.empty ? '조건을 조금 넓혀 볼까요?' : (d.summary || '고르신 작품의 공통점을 찾았어요');
+      $('cPoints').innerHTML = (d.summary3 || []).map((x) => `<li>${esc(x)}</li>`).join('');
+      $('cFb').hidden = !d.fallback;
+      $('cEmpty').hidden = items.length > 0;
+      $('cards').innerHTML = items.map((c) => cardHtml(c, 'r')).join('');
+      $('cAlt').hidden = !alt;
+      $('cAltTitle').textContent = alt ? (alt.kind === 'weekly' ? '이번 주 큐레이터가 고른 작품이에요' : '예산을 조금 넓히면 이런 작품도 있어요') : '';
+      $('altCards').innerHTML = alt ? alt.items.map((c) => cardHtml(c, 'r')).join('') : '';
+      const m = d.meta || {};
+      $('cMeta').innerHTML = metaHtml(m, [
+        ['결과', (d.fallback ? '대체 처리(고정 문구) · ' : '') + `추천 ${items.length}점` + (alt ? ` + ${alt.kind === 'weekly' ? '이번 주 선정' : '예산 넓힘'} ${alt.items.length}점` : '')],
+        ['겹친 속성', esc([...items, ...(alt ? alt.items : [])].map((c) => `${c.title}: ${c.overlaps.join(', ')}`).join(' / ') || '-')],
+        ['소장품 언급 허용', esc(m.ownedQuota || '-')], ['제외한 판매 완료', esc((m.excludedSold || []).join(', ') || '-')], ['제외한 소장품', esc((m.excludedOwned || []).join(', ') || '-')]
+      ]);
+    } catch (e) {
+      stop();
+      if (e.name === 'AbortError') { cShow('cQuiz'); return; }
+      cShow('cErrBox');
+    } finally { clearTimeout(tc); renderQuiz(); }
+  }
+  $('cGo').onclick = () => recommend(); $('cAgain').onclick = () => recommend(); $('cRetry').onclick = () => recommend();
+  $('cRetry2').onclick = () => { $('cSim').setAttribute('aria-pressed', 'false'); recommend('real'); };
+  $('cCancel').onclick = () => cCtrl && cCtrl.abort();
+  document.querySelectorAll('[data-requiz]').forEach((b) => b.addEventListener('click', () => cShow('cQuiz')));
+
+  route();
+})();

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>attention · 신진 작가를 고객에게 소개하는 AI 큐레이터</title>
+<meta name="description" content="끌리는 작품 3개로 취향을 찾고, 작가는 질문 6개에 답해 작품 소개글 초안을 받아요.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="top">
+<div class="wrap">
+<a class="logo" href="#/" aria-label="attention 메인으로 가기"><i aria-hidden="true"></i>attention</a>
+<nav class="nav" aria-label="주요 메뉴">
+<a href="#/" data-nav="home">작품 보기</a>
+<a href="#/taste" data-nav="taste">취향 진단</a>
+<a href="#/artist" data-nav="artist">작가로 시작</a>
+</nav>
+</div>
+</header>
+
+<main>
+<!-- 홈 C0-01 -->
+<div id="v-home" data-view="home">
+<div class="wrap">
+<section class="hero">
+<div>
+<span class="badge line">이번 주 큐레이터 선정 8점</span>
+<h1>끌리는 작품 3개로<br>내 취향을 찾아드려요</h1>
+<p class="sub">고른 작품의 공통점을 AI가 찾고, 큐레이터가 고른 작품 중에서 예산과 공간에 맞게 추천해요.</p>
+<div class="row"><a class="pill" href="#/taste">끌리는 작품 3개로 추천 받기</a><a class="txt" href="#/artist">작가님이신가요? 작품 소개하기 →</a></div>
+</div>
+<div class="stack" aria-hidden="true"><div style="aspect-ratio:3/4;background:#C9B79C"></div><div style="aspect-ratio:1/1;background:#8FA3B8;margin-top:32px"></div><div style="aspect-ratio:4/5;background:#D8A48F;margin-top:64px"></div></div>
+</section>
+<section class="block" style="padding-top:0">
+<p class="mono">01 · 큐레이터 선정 · 12월 2주</p>
+<h2>이번 주 큐레이터가 고른 작품</h2>
+<p class="hint">마음에 드는 작품은 이미지 오른쪽 위 모서리를 눌러 관심 작품에 담아 두세요.</p>
+<div class="cards" id="homeCards"></div>
+</section>
+<section class="block">
+<div class="duo">
+<a href="#/taste"><b>마음에 드는 작품을 찾고 싶어요</b><span>끌리는 작품 3개만 고르면 취향에 맞는 작품을 골라 드려요</span><em>취향 진단 시작하기 →</em></a>
+<a href="#/artist"><b>내 작품을 소개하고 싶어요</b><span>질문 6개에 답하면 작가님의 말로 소개글 초안이 완성돼요</span><em>작품 소개글 만들기 →</em></a>
+</div>
+</section>
+</div>
+<section class="dark">
+<div class="wrap">
+<p class="mono" style="color:#B0B0AA">02 · 작가님께</p>
+<h2 style="color:#F9F9F6;margin-top:8px">질문 6개에 답하면<br>작품 소개글 초안이 완성돼요</h2>
+<p class="sub">작가님의 말로 쓴 초안을 확인하고 게시를 요청하세요. 큐레이터 검토 후 고객에게 소개돼요.</p>
+<div class="row"><a class="pill dark" href="#/artist">내 작품 소개하기</a></div>
+</div>
+</section>
+</div>
+
+<!-- 작가 A2-01 → A2-02 -->
+<div id="v-artist" data-view="artist" hidden>
+<div class="wrap">
+<section class="block" id="aWrite">
+<p class="mono">A2-01 · 작품 소개글 만들기</p>
+<h1 style="font-size:clamp(28px,4.6vw,44px)">작가님의 이야기를 들려주세요</h1>
+<p class="sub">떠오르는 대로 답해 주세요. 정답은 없어요.</p>
+<div class="row" style="margin-top:18px"><button class="txt" id="aEx">예시 채우기</button><button class="txt" id="aClear">모두 지우기</button></div>
+<div class="grid2">
+<label class="f">작품명<input class="in" id="wTitle" placeholder="예) 빛의 층위 No.3"></label>
+<label class="f">재료<input class="in" id="wMedium" placeholder="예) 캔버스에 아크릴"></label>
+<label class="f">크기<input class="in" id="wSize" placeholder="예) 72.7×60.6cm"></label>
+<label class="f">제작 연도<input class="in" id="wYear" inputmode="numeric" placeholder="예) 2026"></label>
+</div>
+<label class="f">예전에 써 둔 글이 있다면 붙여 넣어 주세요 (선택)<textarea class="in" id="wNotes" rows="3" placeholder="작가노트, SNS 글, 전시 서문 등"></textarea></label>
+<div id="qList" style="margin-top:20px"></div>
+<p class="hint">쓰기 번거로우면 키보드의 마이크를 눌러 말로 답해도 돼요.</p>
+<p class="hint" id="aMore" hidden style="color:var(--key)">한 줄만 더 쓰면 소개글이 더 풍부해져요.</p>
+<div class="row">
+<button class="pill" id="aGo">내 답변으로 소개글 초안 받기</button>
+<button class="toggle" id="aSim" aria-pressed="false" title="발표용: AI가 실패했을 때 화면을 보여 줘요"><span class="sw" aria-hidden="true"></span>오류 체험</button>
+</div>
+<p class="err" id="aErr" role="alert"></p>
+</section>
+
+<section class="block" id="aLoad" hidden aria-live="polite">
+<h1 style="font-size:clamp(26px,4.4vw,40px)">작가님의 말로<br>소개글을 쓰는 중이에요</h1>
+<p class="sub">작성한 답변은 모두 저장되어 있어요.</p>
+<ol class="steps" id="aSteps"></ol>
+<div style="max-width:560px;margin-top:24px"><div class="skel" style="width:92%"></div><div class="skel"></div><div class="skel" style="width:70%"></div></div>
+<button class="txt" id="aCancel" hidden style="margin-top:16px">취소하고 답변 고치기</button>
+</section>
+
+<section class="block" id="aResult" hidden>
+<p class="mono">A2-02 · AI 초안 · 작가님 확인 전</p>
+<h1 style="font-size:clamp(26px,4.4vw,40px)" id="aTitle">작가님 이야기로 소개글을 써 봤어요</h1>
+<div class="row" style="margin-top:14px;gap:8px"><span class="badge key" id="aBadge"></span><span class="badge line">작가님 답변으로만 작성</span></div>
+<div class="panel" id="aPointsBox"><p class="mono" style="margin:0">이 작품의 핵심 3줄</p><ol class="points" id="aPoints"></ol></div>
+<div class="tabs" role="tablist" aria-label="소개글 종류">
+<button class="chip" role="tab" aria-selected="true" data-kind="short">짧은 소개 · 피드 카드</button>
+<button class="chip" role="tab" aria-selected="false" data-kind="long">긴 소개 · 작품 상세</button>
+</div>
+<div class="panel">
+<div id="viewBox"><p id="draftView"></p></div>
+<textarea class="in" id="draftEdit" rows="10" hidden aria-label="소개글 직접 고치기"></textarea>
+<div class="row" style="margin-top:12px;justify-content:space-between"><span class="hint" style="margin:0" id="countLine"></span><span class="hint" style="margin:0" id="legend"><mark>밑줄</mark> 작가님 답변에서 가져온 말</span></div>
+</div>
+<div class="notice" id="aBrief" hidden><span>답을 조금 더 쓰면 소개글이 더 풍부해져요.</span><button class="txt" data-back>답변 더 쓰기 →</button></div>
+<div class="row">
+<button class="txt" id="aCopy">소개글 복사하기</button>
+<button class="txt" id="aEdit">직접 고치기</button>
+<button class="txt" id="aRegen">초안 다시 만들기</button>
+<button class="txt" data-back>답변 고치러 가기</button>
+</div>
+<p class="hint" style="margin-top:24px">더 많은 고객에게 닿도록 큐레이터가 문장을 함께 다듬을 수 있어요. 검토가 끝나면 고객에게 소개돼요.</p>
+<div class="row" style="margin-top:12px"><button class="pill" id="aSubmit">이대로 게시 요청하기</button></div>
+<details class="meta" id="aMeta"></details>
+</section>
+
+<section class="block" id="aFail" hidden>
+<p class="mono">A2-02 · AI 초안을 만들지 못했어요</p>
+<div class="fb">
+<b>AI 초안을 만들지 못했어요</b>
+<p class="hint" id="aFailMsg">연결이 잠시 불안정해요. 작성한 답변은 그대로 저장되어 있어요.</p>
+<div class="row" style="margin-top:12px"><button class="pill" id="aRetry">AI 초안 다시 만들기</button><button class="txt" data-back>답변 고치러 가기</button></div>
+</div>
+<div id="aPileBox">
+<p class="mono" style="margin-top:28px">AI 초안 대신 답변을 모아 보여 드려요 · 질문 순서대로</p>
+<ol class="points" id="aPile"></ol>
+<div class="row"><button class="txt" id="aSelf">답변 모음으로 직접 쓰기</button><button class="txt" id="aAsk">큐레이터에게 작성 요청하기</button></div>
+</div>
+<details class="meta" id="aFailMeta"></details>
+</section>
+</div>
+</div>
+
+<!-- 고객 C1-01 → C2-01 -->
+<div id="v-taste" data-view="taste" hidden>
+<div class="wrap">
+<section class="block" id="cQuiz">
+<p class="mono">C1-01 · 취향 진단</p>
+<h1 style="font-size:clamp(28px,4.6vw,44px)">끌리는 작품 3개를 골라 주세요</h1>
+<p class="sub">고른 순서대로 번호가 붙어요. 많이 고를수록 추천이 정확해져요.</p>
+<div class="row" style="margin-top:14px"><button class="txt" id="cEx">예시 채우기</button></div>
+<div class="quiz" id="quiz"></div>
+<h2 style="margin-top:36px;font-size:20px">내 소장품 (선택)</h2>
+<p class="hint">이미 가진 작품을 고르면 취향에 반영하고, 같은 작품은 다시 추천하지 않아요.</p>
+<div class="opts own" id="ownedBox"></div>
+<h2 style="margin-top:28px;font-size:20px">컬렉팅 정보 (선택)</h2>
+<p class="hint">알려 주시면 더 맞는 작품을 먼저 보여 드려요.</p>
+<div id="groups"></div>
+<div class="row">
+<button class="pill" id="cGo" disabled>취향에 맞는 작품 추천받기</button>
+<button class="toggle" id="cSim" aria-pressed="false" title="발표용: AI가 실패했을 때 화면을 보여 줘요"><span class="sw" aria-hidden="true"></span>오류 체험</button>
+<span class="hint" id="cCount" style="margin:0">3개를 더 골라 주세요</span>
+</div>
+<p class="err" id="cErr" role="alert"></p>
+</section>
+
+<section class="block" id="cLoad" hidden aria-live="polite">
+<h1 style="font-size:clamp(26px,4.4vw,40px)">고르신 작품으로<br>취향을 읽고 있어요</h1>
+<p class="sub">고른 작품과 컬렉팅 정보는 저장되어 있어요.</p>
+<ol class="steps" id="cSteps"></ol>
+<button class="txt" id="cCancel" hidden style="margin-top:16px">취소하고 다시 고르기</button>
+</section>
+
+<section class="block" id="cResult" hidden>
+<p class="mono">C2-01 · 추천 결과</p>
+<div class="row" style="margin-top:10px;gap:8px"><span class="badge key" id="cBadge"></span><span class="badge line">큐레이터 선정 작품 안에서 추천</span></div>
+<h1 style="font-size:clamp(26px,4.4vw,40px)" id="cSummary"></h1>
+<div class="panel"><p class="mono" style="margin:0">고르신 작품의 공통점 3가지</p><ol class="points" id="cPoints"></ol></div>
+<div class="fb" id="cFb" hidden><b>AI 추천을 불러오지 못했어요</b><p class="hint">고르신 취향은 그대로 있어요. 그동안 고르신 작품과 재료·주제가 같은 작품을 먼저 보여 드려요.</p><div class="row" style="margin-top:12px"><button class="pill" id="cRetry2">AI 추천 다시 받기</button></div></div>
+<div class="cards" id="cards"></div>
+<div class="fb" id="cEmpty" hidden><b>조건에 맞는 작품이 아직 없어요</b><p class="hint">예산을 바꾸면 더 많은 작품을 만날 수 있어요.</p><div class="row" style="margin-top:12px"><button class="pill" data-requiz>예산 바꿔서 다시 찾기</button></div></div>
+<div id="cAlt" hidden><h2 id="cAltTitle" style="margin-top:48px"></h2><div class="cards" id="altCards"></div></div>
+<div class="row"><button class="pill" id="cAgain">다시 추천받기</button><button class="txt" data-requiz>작품 다시 고르기</button></div>
+<details class="meta" id="cMeta"></details>
+</section>
+
+<section class="block" id="cErrBox" hidden>
+<div class="fb"><b>추천을 불러오지 못했어요</b><p class="hint">연결이 잠시 불안정해요. 고르신 작품은 그대로 있어요.</p><div class="row" style="margin-top:12px"><button class="pill" id="cRetry">다시 추천받기</button><button class="txt" data-requiz>작품 다시 고르기</button></div></div>
+</section>
+</div>
+</div>
+</main>
+
+<div class="disc" id="disc" hidden role="note"><div class="wrap" id="discText"></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<footer>
+<div class="wrap"><span>attention · 신진 작가를 고객에게 소개하고, 팔리게 만드는 AI 큐레이터 · MVP v1 (예시 데이터)</span><span>Designed by aaa.attn</span></div>
+</footer>
+<script src="/app.js" defer></script>
+</body>
+</html>
