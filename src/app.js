@@ -4,6 +4,10 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // 작품 그림: 이미지가 있으면 사진, 없으면 색 블록
+  const art = (w, cls, label) => w.img
+    ? `<img class="${cls}" src="${esc(w.img)}" alt="${label ? esc(label) : ''}" loading="lazy" style="aspect-ratio:${w.ar}">`
+    : `<div class="${cls}" style="aspect-ratio:${w.ar};background:${w.color}"></div>`;
   const len = (s) => [...String(s || '').trim()].length;
   const MIN_WAIT = 2400; // 대기 장면을 2~3초 보여 줌(진행 문구 3단계)
 
@@ -118,14 +122,14 @@
     const list = [...saved].map((k) => ITEMS[k] && { k, ...ITEMS[k] }).filter(Boolean);
     $('myTitle').textContent = `관심 작품 ${list.length}점`;
     $('myEmpty').hidden = list.length > 0;
-    $('myCards').innerHTML = list.map((w) => `<div class="cardw"><div class="card"><div class="img" style="aspect-ratio:${w.ar};background:${w.color}"></div><p class="t">${esc(w.title)} · ${esc(w.artist)}</p><p class="p">${esc(w.price)}${w.medium ? ' · ' + esc(w.medium) : ''}</p></div>${earHtml(w.k, w.title)}</div>`).join('');
+    $('myCards').innerHTML = list.map((w) => `<div class="cardw"><div class="card">${art(w, 'img', w.title + ' · ' + w.artist)}<p class="t">${esc(w.title)} · ${esc(w.artist)}</p><p class="p">${esc(w.price)}${w.medium ? ' · ' + esc(w.medium) : ''}</p></div>${earHtml(w.k, w.title)}</div>`).join('');
   }
 
   /* ---------- 홈 ---------- */
   const CUR = [
-    { title: '빛의 층위 No.3', artist: '김○○', price: '180만 원', medium: '캔버스에 아크릴', size: '72.7×60.6cm', ar: '4 / 5', color: '#C9B79C', hm: true },
-    { title: '새벽의 결', artist: '이○○', price: '95만 원', medium: '캔버스에 아크릴', size: '53×53cm', ar: '1 / 1', color: '#8FA3B8', hm: true },
-    { title: '물의 기억', artist: '박○○', price: '120만 원', medium: '피그먼트 프린트', size: '60×40cm', ar: '3 / 2', color: '#7D8C99', hm: false },
+    { title: '골목의 체온', artist: '김○○', price: '220만 원', medium: '캔버스에 유채', size: '90.9×72.7cm', ar: '4 / 5', color: '#C98F7A', hm: true, img: '/img/alley.jpg' },
+    { title: '숨 쉬는 그릇', artist: '이○○', price: '85만 원', medium: '백자토, 재유', size: '지름 16cm', ar: '4 / 5', color: '#E3D5B8', hm: true, img: '/img/bowl.jpg' },
+    { title: '물결 사이 정원', artist: '박○○', price: '140만 원', medium: '한지에 수채', size: '53×45.5cm', ar: '4 / 5', color: '#B8C4A5', hm: true, img: '/img/garden.jpg' },
     { title: '오후의 정원', artist: '최○○', price: '68만 원', medium: '종이에 수채', size: '41×31cm', ar: '3 / 4', color: '#B8C4A5', hm: true },
     { title: '붉은 언덕', artist: '정○○', price: '240만 원', medium: '캔버스에 유채', size: '90.9×72.7cm', ar: '4 / 5', color: '#D8A48F', hm: true },
     { title: '조용한 방', artist: '한○○', price: '150만 원', medium: '장지에 채색', size: '45×65cm', ar: '2 / 3', color: '#A89BB5', hm: true },
@@ -158,12 +162,12 @@
       + `<div class="row" style="margin:0;gap:12px 20px"><p class="big">${esc(a.price)}</p>${saveBtn(a)}<a class="pill" href="#/taste">비슷한 작품 추천받기</a></div>`;
     function drawGrid() {
       isStrip = false; closeBtn.hidden = true;
-      body.innerHTML = `<div class="${mode === 'cur' ? 'thumbs' : 'cards'}">` + getItems().map((w, i) => `<div class="cardw"><button type="button" class="thumb" data-i="${i}" aria-label="${label(w)}"><div class="img" style="aspect-ratio:${w.ar};background:${w.color}"></div>${mode === 'cur' ? `<p class="mono" style="margin:8px 0 0">${esc(w.no)}</p>` : `<p class="t">${esc(w.title)} · ${esc(w.artist)}</p><p class="p">${esc(w.price)}</p>`}</button>${earHtml(w.key, w.title)}</div>`).join('') + '</div>';
+      body.innerHTML = `<div class="${mode === 'cur' ? 'thumbs' : 'cards'}">` + getItems().map((w, i) => `<div class="cardw"><button type="button" class="thumb" data-i="${i}" aria-label="${label(w)}">${art(w, 'img')}${mode === 'cur' ? `<p class="mono" style="margin:8px 0 0">${esc(w.no)}</p>` : `<p class="t">${esc(w.title)} · ${esc(w.artist)}</p><p class="p">${esc(w.price)}</p>`}</button>${earHtml(w.key, w.title)}</div>`).join('') + '</div>';
       if (mode === 'all') moreState();
     }
     function drawStrip() {
       isStrip = true; closeBtn.hidden = false;
-      body.innerHTML = '<div class="strip">' + getItems().map((w, i) => `<div class="sitem"><div class="cardw scard" style="aspect-ratio:${w.ar}"><button type="button" class="thumb" data-i="${i}" aria-label="${label(w)}"><div class="img" style="background:${w.color}"></div></button>${earHtml(w.key, w.title)}</div><div class="scap"><p class="t">${esc(w.title)} · ${esc(w.artist)}</p><p class="p">${esc(w.price)} · ${esc(w.medium)} · ${esc(w.size)}</p></div></div>`).join('') + '</div><div class="sinfo"></div>';
+      body.innerHTML = '<div class="strip">' + getItems().map((w, i) => `<div class="sitem"><div class="cardw scard" style="aspect-ratio:${w.ar}"><button type="button" class="thumb" data-i="${i}" aria-label="${label(w)}">${w.img ? `<img class="img" src="${esc(w.img)}" alt="">` : `<div class="img" style="background:${w.color}"></div>`}</button>${earHtml(w.key, w.title)}</div><div class="scap"><p class="t">${esc(w.title)} · ${esc(w.artist)}</p><p class="p">${esc(w.price)} · ${esc(w.medium)} · ${esc(w.size)}</p></div></div>`).join('') + '</div><div class="sinfo"></div>';
       if (mode === 'all') moreState();
       setActive();
       // 펼친 작품이 보이도록: 넓은 화면은 한 줄 안에서 가로로, 좁은 화면은 페이지를 세로로 이동
@@ -343,10 +347,10 @@
 
   /* ---------- 고객: 취향 추천 ---------- */
   let QUIZ = [], BUDGETS = [], OWNED = [], owned = [], picked = [], sel = { mats: [], budgets: [], places: [] }, cCtrl = null;
-  const GROUPS = [['mats', '재료별', ['유화', '아크릴', '수채', '사진', '한국화']], ['budgets', '예산별', null], ['places', '장소별', ['거실', '침실', '서재·작업실', '사무실']]];
+  const GROUPS = [['mats', '재료별', ['유화', '아크릴', '수채', '사진', '한국화', '도자']], ['budgets', '예산별', null], ['places', '장소별', ['거실', '침실', '서재·작업실', '사무실']]];
   const cShow = (id) => { ['cQuiz', 'cLoad', 'cResult', 'cErrBox'].forEach((x) => { $(x).hidden = x !== id; }); showDisc(id === 'cResult' ? 'taste' : null); window.scrollTo(0, 0); };
   function renderQuiz() {
-    $('quiz').innerHTML = QUIZ.map((w) => { const k = picked.indexOf(w.id); return `<button type="button" data-w="${w.id}" aria-pressed="${k >= 0}" aria-label="${esc(w.medium + ' ' + w.subject + ' ' + w.tone)}"><span class="sw" style="aspect-ratio:${w.ar};background:${w.color}"></span><span class="n">${k + 1}</span><span class="tg">${esc(w.medium)} · ${esc(w.subject)} · ${esc(w.tone)}</span></button>`; }).join('');
+    $('quiz').innerHTML = QUIZ.map((w) => { const k = picked.indexOf(w.id); return `<button type="button" data-w="${w.id}" aria-pressed="${k >= 0}" aria-label="${esc(w.medium + ' ' + w.subject + ' ' + w.tone)}">${art(w, 'sw')}<span class="n">${k + 1}</span><span class="tg">${esc(w.medium)} · ${esc(w.subject)} · ${esc(w.tone)}</span></button>`; }).join('');
     const left = Math.max(0, 3 - picked.length);
     $('cGo').disabled = left > 0;
     $('cCount').textContent = left ? `${left}개를 더 골라 주세요` : `${picked.length}개 골랐어요`;
@@ -364,8 +368,8 @@
   fetch('/api/catalog').then((r) => r.json()).then((d) => { QUIZ = d.quiz; BUDGETS = d.budgets; OWNED = d.owned || []; renderQuiz(); renderGroups(); renderOwned(); })
     .catch(() => { $('cErr').textContent = '작품 목록을 불러오지 못했어요. 새로고침해 주세요.'; });
 
-  const cardHtml = (c, pre) => { ITEMS[pre + c.id] = { title: c.title, artist: c.artist, price: Number(c.price).toLocaleString('ko-KR') + '만 원', medium: c.medium, ar: c.ar, color: c.color }; return cardHtml0(c, pre); };
-  const cardHtml0 = (c, pre) => `<div class="cardw"><div class="card"><div class="img" style="aspect-ratio:${c.ar};background:${c.color}"></div><span class="badge key" style="margin-top:10px">큐레이터 선정</span><p class="t">${esc(c.title)} · ${esc(c.artist)}</p><p class="p">${esc(c.medium)} · ${Number(c.price).toLocaleString('ko-KR')}만 원</p><p class="r">${esc(c.reason)}</p></div>${earHtml(pre + c.id, c.title)}</div>`;
+  const cardHtml = (c, pre) => { ITEMS[pre + c.id] = { title: c.title, artist: c.artist, price: Number(c.price).toLocaleString('ko-KR') + '만 원', medium: c.medium, ar: c.ar, color: c.color, img: c.img }; return cardHtml0(c, pre); };
+  const cardHtml0 = (c, pre) => `<div class="cardw"><div class="card">${art(c, 'img', c.title + ' · ' + c.artist)}<span class="badge key" style="margin-top:10px">큐레이터 선정</span><p class="t">${esc(c.title)} · ${esc(c.artist)}</p><p class="p">${esc(c.medium)} · ${Number(c.price).toLocaleString('ko-KR')}만 원</p><p class="r">${esc(c.reason)}</p></div>${earHtml(pre + c.id, c.title)}</div>`;
   async function recommend(force) {
     $('cErr').textContent = '';
     $('cGo').disabled = true; cShow('cLoad');

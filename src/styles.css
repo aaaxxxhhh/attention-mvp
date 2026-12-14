@@ -87,7 +87,7 @@ label.f { display: block; margin-top: 16px; font-size: 14px; font-weight: 500; }
 .sitem { flex: none; transition: opacity .2s; }
 .sitem.dim { opacity: .35; }
 .scard { height: clamp(240px, 44vw, 440px); }
-.scard .thumb, .scard .img { height: 100%; }
+.scard .thumb, .scard .img { height: 100%; width: 100%; }
 .scap { display: none; }
 .scap .t { margin: 10px 0 0; font-size: 16px; font-weight: 500; }
 .sinfo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--ink); }
@@ -123,8 +123,10 @@ label.f { display: block; margin-top: 16px; font-size: 14px; font-weight: 500; }
 /* 홈 */
 .hero { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-end; padding: 48px 0 56px; }
 .hero > div:first-child { flex: 999 1 460px; min-width: 0; }
-.hero .stack { flex: 1 1 260px; display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
-.hero .stack div { flex: 1; }
+.hero .stack { flex: 1 1 380px; display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.hero .stack div, .hero .stack img { flex: 1; min-width: 0; }
+.hero .stack img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+img.img, img.sw { display: block; width: 100%; object-fit: cover; background: var(--line); }
 .duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
 .duo a { display: block; padding: 24px; border: 1px solid var(--ink); background: var(--sf); }
 .duo a:hover { border-color: var(--key); }
