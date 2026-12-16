@@ -180,4 +180,4 @@ export default async function handler(req, res) {
     alt: altKind ? { kind: altKind, items: alt.map(pick) } : null,
     meta: { model: r.model || MODEL, ms: Date.now() - started, log: r.log, ...metaBase(), replacedReasons: fixed }
   });
-                                                       }
+}
