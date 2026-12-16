@@ -151,6 +151,7 @@ export default async function handler(req, res) {
     for (const it of o.items) {
       if (!aiTargets.some((x) => x.id === it.id)) return `후보에 없는 작품 ${it.id}`;
       if (BANNED.some((w) => String(it.reason).includes(w))) return '금지 표현';
+      if (/\b[wq]\d{1,2}\b/i.test(String(it.reason))) return '작품 번호 노출';
     }
     return null;
   };
@@ -179,4 +180,4 @@ export default async function handler(req, res) {
     alt: altKind ? { kind: altKind, items: alt.map(pick) } : null,
     meta: { model: r.model || MODEL, ms: Date.now() - started, log: r.log, ...metaBase(), replacedReasons: fixed }
   });
-}
+                                                       }
