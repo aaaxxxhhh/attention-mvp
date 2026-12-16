@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>attention: 신진 작가 작품, 취향으로 고르고 가격까지</title>
-<meta name="description" content="끌리는 작품 3개를 고르면 큐레이터가 고른 신진 작가 작품을 가격과 추천 이유와 함께 보여 줘요.">
+<title>attention: 내 취향을 읽는 그림 추천</title>
+<meta name="description" content="끌리는 작품 3개만 고르면, 숨은 취향을 읽어 꼭 맞는 그림을 추천해 드려요. 작가님은 질문 6개에 답해 작품 소개글 초안을 받아요.">
 <!-- 출시 준비 중: 모든 페이지 설계 완성 후 이 줄을 지우고 Search Console에 사이트맵 제출 -->
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://attention-mvp-seven.vercel.app/">
@@ -12,8 +12,8 @@
 <meta property="og:site_name" content="attention">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:url" content="https://attention-mvp-seven.vercel.app/">
-<meta property="og:title" content="attention: 신진 작가 작품, 취향으로 고르고 가격까지">
-<meta property="og:description" content="끌리는 작품 3개를 고르면 큐레이터가 고른 신진 작가 작품을 가격과 추천 이유와 함께 보여 줘요.">
+<meta property="og:title" content="attention: 내 취향을 읽는 그림 추천">
+<meta property="og:description" content="끌리는 작품 3개만 고르면, 숨은 취향을 읽어 꼭 맞는 그림을 추천해 드려요. 작가님은 질문 6개에 답해 작품 소개글 초안을 받아요.">
 <meta property="og:image" content="https://attention-mvp-seven.vercel.app/img/alley.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -47,12 +47,12 @@
 <div class="stack" aria-hidden="true"><img src="/img/alley.jpg" alt=""><img src="/img/bowl.jpg" alt="" style="margin-top:32px"><img src="/img/garden.jpg" alt="" style="margin-top:64px"></div>
 </section>
 <section class="block cq" style="padding-top:0" id="galCur" aria-label="이번 주 큐레이터가 고른 작품">
-<div class="sechead"><div><p class="mono">01 · 큐레이터 선정 · 12월 2주</p><h2>이번 주 큐레이터가 고른 작품 8점</h2></div><button class="txt" data-close hidden>작품 목록으로 돌아가기 ↑</button></div>
+<div class="sechead"><div><p class="mono">큐레이터 선정 · 12월 2주</p><h2>이번 주 큐레이터가 고른 작품 8점</h2></div><button class="txt" data-close hidden>작품 목록으로 돌아가기 ↑</button></div>
 <p class="hint">작품에 마우스를 올리면 크게 보여요. 마음에 드는 작품은 오른쪽 위 모서리를 눌러 담아 두세요.</p>
 <div data-body></div>
 </section>
 <section class="block cq" id="galAll" aria-label="모든 작품 둘러보기">
-<div class="sechead"><div><p class="mono">02 · 모든 작품</p><h2>모든 작품 둘러보기</h2></div><button class="txt" data-close hidden>작품 목록으로 돌아가기 ↑</button></div>
+<div class="sechead"><div><h2>모든 작품 둘러보기</h2></div><button class="txt" data-close hidden>작품 목록으로 돌아가기 ↑</button></div>
 <div data-body></div>
 <div class="more" id="allMore"></div>
 </section>
@@ -65,7 +65,7 @@
 </div>
 <section class="dark">
 <div class="wrap">
-<p class="mono" style="color:#B0B0AA">03 · 작가님께</p>
+<p class="mono" style="color:#B0B0AA">작가님께</p>
 <h2 style="color:#F9F9F6;margin-top:8px">작업 이야기, 말로는 되는데<br>글로는 막막했다면</h2>
 <p class="sub">질문 6개에 답하면, 작가님의 말 그대로 작품 소개글 초안이 나와요.</p>
 <div class="row"><a class="pill pill-dark" href="#/artist">질문 6개에 답하기</a></div>
@@ -77,7 +77,7 @@
 <div id="v-artist" data-view="artist" hidden>
 <div class="wrap">
 <section class="block" id="aWrite">
-<p class="mono">A2-01 · 작품 소개글 만들기</p>
+<p class="mono">작품 소개글 만들기</p>
 <h2 class="h1" style="font-size:clamp(28px,4.6vw,44px)">작가님의 이야기를 들려주세요</h2>
 <p class="sub">떠오르는 대로 답해 주세요. 정답은 없어요.</p>
 <div class="row" style="margin-top:18px"><button class="txt" id="aEx">예시 채우기</button><button class="txt" id="aClear">모두 지우기</button></div>
@@ -108,7 +108,7 @@
 </section>
 
 <section class="block" id="aResult" hidden>
-<p class="mono">A2-02 · AI 초안 · 작가님 확인 전</p>
+<p class="mono">AI 초안 · 작가님 확인 전</p>
 <h2 class="h1" style="font-size:clamp(26px,4.4vw,40px)" id="aTitle">작가님 이야기로 소개글을 써 봤어요</h2>
 <div class="row" style="margin-top:14px;gap:8px"><span class="badge key" id="aBadge"></span><span class="badge line">작가님 답변으로만 작성</span></div>
 <div class="panel" id="aPointsBox"><p class="mono" style="margin:0">이 작품의 핵심 3줄</p><ol class="points" id="aPoints"></ol></div>
@@ -134,7 +134,7 @@
 </section>
 
 <section class="block" id="aFail" hidden>
-<p class="mono">A2-02 · AI 초안을 만들지 못했어요</p>
+<p class="mono">AI 초안을 만들지 못했어요</p>
 <div class="fb">
 <b>AI 초안을 만들지 못했어요</b>
 <p class="hint" id="aFailMsg">연결이 잠시 불안정해요. 작성한 답변은 그대로 저장되어 있어요.</p>
@@ -154,7 +154,7 @@
 <div id="v-taste" data-view="taste" hidden>
 <div class="wrap">
 <section class="block" id="cQuiz">
-<p class="mono">C1-01 · 취향 진단</p>
+<p class="mono">취향 진단</p>
 <h2 class="h1" style="font-size:clamp(28px,4.6vw,44px)">끌리는 작품 3개를 골라 주세요</h2>
 <p class="sub">고른 순서대로 번호가 붙어요. 많이 고를수록 추천이 정확해져요.</p>
 <div class="row" style="margin-top:14px"><button class="txt" id="cEx">예시 채우기</button></div>
@@ -182,7 +182,7 @@
 </section>
 
 <section class="block" id="cResult" hidden>
-<p class="mono">C2-01 · 추천 결과</p>
+<p class="mono">추천 결과</p>
 <div class="row" style="margin-top:10px;gap:8px"><span class="badge key" id="cBadge"></span><span class="badge line">큐레이터 선정 작품 안에서 추천</span></div>
 <h2 class="h1" style="font-size:clamp(26px,4.4vw,40px)" id="cSummary"></h2>
 <div class="panel"><p class="mono" style="margin:0">고르신 작품의 공통점 3가지</p><ol class="points" id="cPoints"></ol></div>
