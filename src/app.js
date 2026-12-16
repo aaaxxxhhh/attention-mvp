@@ -135,7 +135,7 @@
     { title: '조용한 방', artist: '한○○', price: '150만 원', medium: '장지에 채색', size: '45×65cm', ar: '2 / 3', color: '#A89BB5', hm: true },
     { title: '겹의 풍경', artist: '윤○○', price: '310만 원', medium: '캔버스에 혼합재료', size: '116.8×80.3cm', ar: '16 / 11', color: '#6F7F6A', hm: true },
     { title: '흰 그림자', artist: '서○○', price: '85만 원', medium: '젤라틴 실버 프린트', size: '50×50cm', ar: '1 / 1', color: '#D9C3C3', hm: false }
-  ].map((w, i) => ({ ...w, key: 'c' + i, no: `(${i + 1}) ${w.artist}` }));
+  ].map((w, i) => ({ ...w, key: 'c' + i }));
   CUR.forEach((w) => { ITEMS[w.key] = w; });
   const PAL = ['#C9B79C', '#8FA3B8', '#D8A48F', '#6F7F6A', '#E3D5B8', '#A89BB5', '#B8C4A5', '#D9C3C3', '#7D8C99', '#CDB8A0', '#9FB0A0', '#C4A3A3'];
   const RAT = ['4 / 5', '1 / 1', '3 / 2', '3 / 4', '2 / 3', '16 / 11', '4 / 5', '1 / 1'];
@@ -162,7 +162,7 @@
       + `<div class="row" style="margin:0;gap:12px 20px"><p class="big">${esc(a.price)}</p>${saveBtn(a)}<a class="pill" href="#/taste">비슷한 작품 추천받기</a></div>`;
     function drawGrid() {
       isStrip = false; closeBtn.hidden = true;
-      body.innerHTML = `<div class="${mode === 'cur' ? 'thumbs' : 'cards'}">` + getItems().map((w, i) => `<div class="cardw"><button type="button" class="thumb" data-i="${i}" aria-label="${label(w)}">${art(w, 'img')}${mode === 'cur' ? `<p class="mono" style="margin:8px 0 0">${esc(w.no)}</p>` : `<p class="t">${esc(w.title)} · ${esc(w.artist)}</p><p class="p">${esc(w.price)}</p>`}</button>${earHtml(w.key, w.title)}</div>`).join('') + '</div>';
+      body.innerHTML = `<div class="${mode === 'cur' ? 'thumbs' : 'cards'}">` + getItems().map((w, i) => `<div class="cardw"><button type="button" class="thumb" data-i="${i}" aria-label="${label(w)}">${art(w, 'img')}${mode === 'cur' ? `<p class="mono" style="margin:8px 0 0">${esc(w.title)} · ${esc(w.artist)}</p>` : `<p class="t">${esc(w.title)} · ${esc(w.artist)}</p><p class="p">${esc(w.price)}</p>`}</button>${earHtml(w.key, w.title)}</div>`).join('') + '</div>';
       if (mode === 'all') moreState();
     }
     function drawStrip() {
