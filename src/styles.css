@@ -195,3 +195,26 @@ details.meta td:first-child { width: 120px; }
 /* 로그인·마이페이지 */
 .narrow { max-width: 640px; }
 .nav .cnt:not(:empty) { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; margin-left: 4px; padding: 0 6px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 12px; }
+
+/* 개인정보 처리방침 */
+.policy h3 { font-size: 20px; font-weight: 600; margin: 48px 0 12px; scroll-margin-top: 120px; }
+.policy p, .policy li { font-size: 15px; }
+.policy ul { padding-left: 20px; margin: 12px 0 0; }
+.policy li { margin: 6px 0; }
+.policy a { text-decoration: underline; }
+.policy .panel ul { margin-top: 10px; }
+.toc { margin-top: 28px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 12px 0; }
+.toc ol { margin: 0; padding-left: 22px; columns: 2; column-gap: 32px; }
+.toc li { margin: 0 0 6px; break-inside: avoid; }
+.toc a { text-decoration: none; }
+.toc a:hover { color: var(--key); }
+.pcards { display: grid; gap: 12px; margin-top: 16px; }
+.pcards dl { margin: 0; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; background: #FFFFFF; }
+.pcards dt { font-weight: 600; margin-bottom: 6px; }
+.pcards dd { margin: 4px 0 0; font-size: 15px; }
+.pcards dd b { display: inline-block; min-width: 96px; font-weight: 500; color: var(--sub); }
+footer .flink { color: inherit; text-decoration: underline; }
+@media (max-width: 600px) {
+  .toc ol { columns: 1; }
+  .pcards dd b { display: block; min-width: 0; }
+}
