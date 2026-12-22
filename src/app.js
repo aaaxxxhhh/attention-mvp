@@ -14,7 +14,7 @@
   /* ---------- 측정: dataLayer 이벤트 (AI 지표 정의서·이벤트 추적 계획서 v1) ---------- */
   // 이름·이메일·답변 원문·소개글 원문은 보내지 않음. 이벤트 이름은 영어 소문자+밑줄, 값은 매개변수로만 보냄
   // 매개변수는 매번 전부 다시 넣어(빈 값은 undefined) 이전 이벤트 값이 남지 않게 함
-  const PARAMS = ['feature', 'user_type', 'input_count', 'result_source', 'latency_ms', 'item_count', 'text_type', 'use_type', 'was_edited', 'item_id', 'source', 'error_type', 'ecommerce'];
+  const PARAMS = ['feature', 'user_type', 'input_count', 'result_source', 'latency_ms', 'item_count', 'text_type', 'use_type', 'was_edited', 'item_id', 'source', 'error_type', 'preset', 'duration_sec', 'ecommerce'];
   const ss = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch { /* 저장 불가 환경 */ } } };
   if (/[?&]test=1(&|$)/.test(location.search)) ss.set('attn.test', '1'); // 내부 점검: 주소 뒤에 ?test=1을 붙이면 이 창에서는 테스트로 기록
   function track(event, params = {}) {
@@ -47,14 +47,15 @@
   }
   function route() {
     const v = (location.hash.replace('#/', '') || 'home').split('?')[0];
-    let view = ['home', 'artist', 'taste', 'login', 'my', 'privacy'].includes(v) ? v : 'home';
-    if (view === 'my' && !auth.on) { location.replace('#/login'); return; }
+    let view = ['home', 'artist', 'taste', 'login', 'my', 'privacy', 'attention', 'custom'].includes(v) ? v : 'home';
+    if (['my', 'attention', 'custom'].includes(view) && !auth.on) { loginBack = view === 'my' ? '#/my' : '#/attention'; loginY = 0; location.replace('#/login'); return; }
+    if (view === 'custom' && !openCustom()) { location.replace('#/attention'); return; }
+    if (view === 'attention') renderAttn();
     if (view === 'login' && auth.on) { location.replace('#/my'); return; }
-    if (view === 'my') renderMy();
     if (view === 'artist') trackView('draft');
     if (view === 'taste') trackView('recommend');
     document.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== view; });
-    document.querySelectorAll('[data-nav]').forEach((a) => { if (a.dataset.nav === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    document.querySelectorAll('[data-nav]').forEach((a) => { if (a.dataset.nav === (view === 'custom' ? 'attention' : view)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     showDisc(view === 'artist' && !$('aResult').hidden ? 'artist' : view === 'taste' && !$('cResult').hidden ? 'taste' : null);
     const y = restoreY; restoreY = null;
     window.scrollTo(0, y ?? 0);
@@ -95,18 +96,18 @@
     set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장 불가 환경은 메모리로만 */ } } };
   const auth = { on: store.get('attn.login', false) };
   const saved = new Set(store.get('attn.saved', ['c0', 'c3', 'a1', 'a6']));
-  const ITEMS = {}; // 관심 작품 목록에 보여 줄 작품 정보(key → 작품)
+  const ITEMS = {}; // 마이 어텐션에 보여 줄 작품 정보(key → 작품)
   let pendingKey = null, loginBack = '#/', loginY = 0;
   const isOn = (key) => auth.on && saved.has(key);
   const persist = () => { store.set('attn.login', auth.on); store.set('attn.saved', [...saved]); };
   function earHtml(key, name) {
     const on = isOn(key);
-    return `<button type="button" class="ear" data-ear="${esc(key)}" data-name="${esc(name)}" aria-pressed="${on}" aria-label="${esc(name)} ${on ? '관심 작품에서 빼기' : '관심 작품에 담기'}"><span class="cut"></span><span class="fw"><span class="flap"></span></span></button>`;
+    return `<button type="button" class="ear" data-ear="${esc(key)}" data-name="${esc(name)}" aria-pressed="${on}" aria-label="${esc(name)} ${on ? '마이 어텐션에서 빼기' : '마이 어텐션에 담기'}"><span class="cut"></span><span class="fw"><span class="flap"></span></span></button>`;
   }
   function syncEars(only) {
     document.querySelectorAll(only ? `[data-ear="${CSS.escape(only)}"]` : '[data-ear]').forEach((x) => {
       const on = isOn(x.dataset.ear);
-      x.setAttribute('aria-pressed', String(on)); x.setAttribute('aria-label', `${x.dataset.name} ${on ? '관심 작품에서 빼기' : '관심 작품에 담기'}`);
+      x.setAttribute('aria-pressed', String(on)); x.setAttribute('aria-label', `${x.dataset.name} ${on ? '마이 어텐션에서 빼기' : '마이 어텐션에 담기'}`);
     });
   }
   function syncNav() {
@@ -131,16 +132,27 @@
     const k = b.dataset.ear;
     if (!auth.on) {
       pendingKey = k;
-      toast('로그인하면 마음에 둔 작품을 모아 볼 수 있어요 <a href="#/login" data-login>로그인하고 담기</a>', 4000);
+      toast('로그인하면 마음에 둔 작품을 마이 어텐션에 모아 볼 수 있어요 <a href="#/login" data-login>로그인하고 담기</a>', 4000);
       return;
     }
     const on = !saved.has(k);
     on ? saved.add(k) : saved.delete(k);
     persist(); syncEars(k); syncNav();
-    if (on) trackSave(k);
-    toast(on ? '관심 작품에 담았어요 <a href="#/my">관심 작품 보기</a>' : '관심 작품에서 뺐어요', 3200);
-    if (!$('v-my').hidden) renderMy();
+    if (on) { trackSave(k); saveNotice(); }
+    else {
+      track('remove_from_wishlist', { item_id: k, source: b.closest('#v-attention') ? 'my_attention' : k[0] === 'r' ? 'recommend' : 'home' });
+      toast('마이 어텐션에서 뺐어요', 2400);
+    }
+    if (!$('v-attention').hidden) renderAttn();
   });
+  // 담기 안내: 처음 3번은 설명 한 줄을 함께, 4번째부터는 '마이 어텐션 +1'만 보여 줌(이 기기 기준)
+  const local = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장 불가 환경 */ } } };
+  function saveNotice() {
+    const n = local.get('attn.saveNotice', 0); local.set('attn.saveNotice', n + 1);
+    toast(`<a class="tlink" href="#/attention" data-notice><b>마이 어텐션 +1</b>${n < 3 ? '<span>상단 마이 어텐션에서 내 화면에 작품을 띄워 볼 수 있어요</span>' : ''}</a>`, n < 3 ? 4000 : 2400);
+  }
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-notice]')) { track('notice_click', { source: 'save_toast' }); $('toast').hidden = true; } });
   $('navLogin').addEventListener('click', (e) => { e.preventDefault(); goLogin(); });
   $('loginGo').onclick = () => {
     auth.on = true;
@@ -148,16 +160,100 @@
     pendingKey = null; persist(); syncEars(); syncNav();
     const back = loginBack && loginBack !== '#/login' ? loginBack : '#/';
     restoreY = loginY; location.hash = back;
-    toast(added ? '로그인했어요 · 고르신 작품을 관심 작품에 담았어요' : '로그인했어요', 3200);
+    if (added) saveNotice(); else toast('로그인했어요', 2400);
   };
   $('loginBack').onclick = (e) => { e.preventDefault(); pendingKey = null; restoreY = loginY; location.hash = loginBack && loginBack !== '#/login' ? loginBack : '#/'; };
   $('logout').onclick = () => { auth.on = false; persist(); syncEars(); syncNav(); location.hash = '#/'; toast('로그아웃했어요'); };
-  function renderMy() {
-    const list = [...saved].map((k) => ITEMS[k] && { k, ...ITEMS[k] }).filter(Boolean);
-    $('myTitle').textContent = `관심 작품 ${list.length}점`;
-    $('myEmpty').hidden = list.length > 0;
-    $('myCards').innerHTML = list.map((w) => `<div class="cardw"><div class="card">${art(w, 'img', w.title + ' · ' + w.artist)}<p class="t">${esc(w.title)} · ${esc(w.artist)}</p><p class="p">${esc(w.price)}${w.medium ? ' · ' + esc(w.medium) : ''}</p></div>${earHtml(w.k, w.title)}</div>`).join('');
+  /* ---------- 마이 어텐션: 보관함 · 액자 커스텀 · ON(전체 화면) ---------- */
+  // 액자 스타일 7종(시안 v1). bw 액자 두께, pad 매트 여백(px, 보관함 카드 기준). d = 세부 설정 [액자, 매트, 종이 질감, 벽 색, 가구 톤]
+  const PRESETS = [
+    { id: 'raw', name: '원본', wall: '#EFEDE8', bw: 0, fc: 'transparent', mat: 'transparent', pad: 0, d: ['없음', '없음', '없음', '아이보리', '-'] },
+    { id: 'only', name: '작품만', wall: '#0E0E0E', bw: 0, fc: 'transparent', mat: 'transparent', pad: 0, d: ['없음', '없음', '없음', '-', '-'] },
+    { id: 'white', name: '화이트 미니멀', wall: '#ECEAE5', bw: 10, fc: '#F4F3F0', mat: '#FFFFFF', pad: 26, d: ['화이트 우드', '넓게', '무광 화이트지', '화이트', '화이트'] },
+    { id: 'wood', name: '내추럴 우드', wall: '#E9E2D6', bw: 14, fc: '#B88A5A', mat: '#F7F3EA', pad: 22, d: ['오크', '보통', '코튼지', '아이보리', '오크'] },
+    { id: 'black', name: '모던 블랙', wall: '#DCDAD5', bw: 6, fc: '#151515', mat: '#FFFFFF', pad: 28, d: ['블랙 메탈', '넓게', '무광 화이트지', '그레이지', '블랙'] },
+    { id: 'gold', name: '클래식 갤러리', wall: '#2F3B34', bw: 16, fc: '#B8974E', mat: '#F4EEDF', pad: 20, d: ['클래식 골드', '보통', '리넨 캔버스', '다크', '월넛'] },
+    { id: 'vintage', name: '웜 빈티지', wall: '#CDBBA3', bw: 14, fc: '#5C3D2E', mat: '#EFE6D6', pad: 20, d: ['월넛', '좁게', '한지', '아이보리', '월넛'] }
+  ];
+  const DETAIL = ['액자', '매트', '종이 질감', '벽 색', '가구 톤'];
+  const presetOf = (k) => PRESETS.find((p) => p.id === (store.get('attn.preset', {})[k])) || PRESETS[0];
+  const ratio = (ar) => { const [a, b] = String(ar || '4 / 5').split('/').map(Number); return a && b ? a / b : 0.8; };
+  // 작품을 액자에 넣어 그림. h = 작품 높이 기준(CSS 길이), maxW = 가로 한계, s = 액자·매트 배율
+  function framed(w, p, h, maxW, s) {
+    const r = ratio(w.ar), artStyle = `width:min(calc(${h} * ${r.toFixed(3)}), ${maxW});aspect-ratio:${w.ar}`;
+    const pic = w.img ? `<img src="${esc(w.img)}" alt="${esc(w.title)}" style="${artStyle};object-fit:cover;display:block">`
+      : `<div role="img" aria-label="${esc(w.title)}" style="${artStyle};background:${w.color}"></div>`;
+    const shadow = p.id === 'only' ? 'none' : p.bw ? '0 14px 32px rgba(0,0,0,.24)' : '0 10px 24px rgba(0,0,0,.16)';
+    return `<div class="frame" style="border:${Math.round(p.bw * s)}px solid ${p.fc};background:${p.mat};padding:${Math.round(p.pad * s)}px;box-shadow:${shadow}">${pic}</div>`;
   }
+  const savedList = () => [...saved].map((k) => ITEMS[k] && { k, ...ITEMS[k] }).filter(Boolean);
+  function renderAttn() {
+    const list = savedList();
+    $('attnCount').textContent = list.length ? `작품 ${list.length}점` : '';
+    $('attnEmpty').hidden = list.length > 0;
+    $('attnCards').innerHTML = list.map((w) => {
+      const p = presetOf(w.k);
+      return `<article class="acard"><div class="aprev" style="background:${p.wall}">${framed(w, p, p.id === 'only' ? '230px' : '170px', p.id === 'only' ? '210px' : '170px', 0.7)}${earHtml(w.k, w.title)}</div>`
+        + `<div class="ainfo"><div class="ahead"><div><p class="t">${esc(w.title)}</p><p class="p">${esc(w.artist)}</p></div><span class="pchip">${esc(p.name)}</span></div>`
+        + `<div class="abtns"><a class="pill sm" href="#/custom?k=${encodeURIComponent(w.k)}">액자 커스텀</a><button type="button" class="pill sm pill-on" data-on="${esc(w.k)}">마이 어텐션 ON</button></div>`
+        + `<button type="button" class="pill sm soon" disabled><b>프린트 주문하기</b><span>판매 오픈 후 제공</span></button></div></article>`;
+    }).join('');
+  }
+  let curK = null;
+  function openCustom() {
+    const k = new URLSearchParams(location.hash.split('?')[1] || '').get('k');
+    if (!k || !ITEMS[k] || !saved.has(k)) return false;
+    curK = k; drawCustom(); return true;
+  }
+  function drawCustom() {
+    const w = { k: curK, ...ITEMS[curK] }, p = presetOf(curK);
+    $('cName').textContent = `${w.title} · ${w.artist}`;
+    $('cStage').style.background = p.wall;
+    $('cStage').innerHTML = framed(w, p, p.id === 'only' ? 'min(60vh, 560px)' : 'min(46vh, 420px)', 'min(58vw, 560px)', 1);
+    $('cPresets').innerHTML = PRESETS.map((x) => `<button type="button" role="radio" aria-checked="${x.id === p.id}" data-preset="${x.id}"><span class="sw" style="background:${x.wall}"><i style="border:${Math.min(x.bw, 4) ? Math.max(3, Math.round(x.bw / 4)) : 0}px solid ${x.fc};${x.id === 'only' ? 'width:30px;height:40px' : ''}"></i></span>${esc(x.name)}</button>`).join('');
+    $('cDetail').innerHTML = DETAIL.map((label, i) => `<div><dt>${label}</dt><dd>${esc(p.d[i])}</dd></div>`).join('');
+  }
+  $('cPresets').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-preset]'); if (!b || !curK) return;
+    const all = store.get('attn.preset', {});
+    if ((all[curK] || 'raw') === b.dataset.preset) return;
+    all[curK] = b.dataset.preset; store.set('attn.preset', all);
+    track('frame_customize', { item_id: curK, preset: b.dataset.preset });
+    drawCustom();
+  });
+  $('cOn').onclick = () => { if (curK) showOn(curK); };
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-on]'); if (b) showOn(b.dataset.on); });
+  // ON: 작품만 화면 가득. 화면을 누르거나 Esc를 누르면 돌아감. 안내 문구는 처음 3번만 3초 보여 줌(이 기기 기준)
+  let onState = null, hintT = null;
+  function showOn(k) {
+    const w = { k, ...ITEMS[k] }, p = presetOf(k), v = $('onView');
+    v.style.background = p.wall;
+    const fs = Math.min(1.5, Math.max(0.6, Math.min(innerWidth, innerHeight) / 600)); // 작은 화면은 액자·매트를 얇게
+    $('onArt').innerHTML = framed(w, p, p.id === 'only' ? '90vh' : '68vh', p.id === 'only' ? '94vw' : '72vw', fs);
+    v.hidden = false; v.focus({ preventScroll: true });
+    document.body.classList.add('on-lock');
+    if (v.requestFullscreen) v.requestFullscreen().catch(() => { /* 전체 화면을 막은 기기는 화면 덮개로만 보여 줌 */ });
+    const n = local.get('attn.onHint', 0);
+    clearTimeout(hintT); $('onHint').hidden = n >= 3;
+    if (n < 3) {
+      local.set('attn.onHint', n + 1);
+      $('onHint').textContent = matchMedia('(pointer: coarse)').matches ? '화면을 터치하면 돌아가요' : '화면을 클릭하면 돌아가요';
+      hintT = setTimeout(() => { $('onHint').hidden = true; }, 3000);
+    }
+    onState = { k, preset: p.id, t: Date.now() };
+    track('my_attention_on', { item_id: k, preset: p.id, source: location.hash.startsWith('#/custom') ? 'custom' : 'my_attention' });
+  }
+  function hideOn() {
+    if (!onState) return;
+    const s = onState; onState = null;
+    $('onView').hidden = true; document.body.classList.remove('on-lock'); clearTimeout(hintT);
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    track('my_attention_off', { item_id: s.k, preset: s.preset, duration_sec: Math.round((Date.now() - s.t) / 1000) });
+  }
+  $('onView').addEventListener('click', hideOn);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideOn(); });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) hideOn(); });
+  window.addEventListener('hashchange', hideOn);
 
   /* ---------- 홈 ---------- */
   const CUR = [
