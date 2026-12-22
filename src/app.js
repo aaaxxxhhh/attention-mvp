@@ -107,7 +107,6 @@
     document.querySelectorAll(only ? `[data-ear="${CSS.escape(only)}"]` : '[data-ear]').forEach((x) => {
       const on = isOn(x.dataset.ear);
       x.setAttribute('aria-pressed', String(on)); x.setAttribute('aria-label', `${x.dataset.name} ${on ? '관심 작품에서 빼기' : '관심 작품에 담기'}`);
-      const t = x.querySelector('.st'); if (t) t.textContent = on ? '관심 작품에서 빼기' : '관심 작품에 담기';
     });
   }
   function syncNav() {
@@ -192,9 +191,8 @@
     const cur = () => (pinned ?? hover);
     const cancel = () => { clearTimeout(timer); timer = null; };
     const label = (w) => `${esc(w.title)} · ${esc(w.artist)} 크게 보기`;
-    const saveBtn = (w) => { const on = saved.has(w.key); return `<button type="button" class="txt savebtn" data-ear="${w.key}" data-name="${esc(w.title)}" aria-pressed="${on}" aria-label="${esc(w.title)} ${on ? '관심 작품에서 빼기' : '관심 작품에 담기'}"><span class="mini" aria-hidden="true"></span><span class="st">${on ? '관심 작품에서 빼기' : '관심 작품에 담기'}</span></button>`; };
     const infoHtml = (a) => `<div style="min-width:0"><div class="row" style="margin:0 0 10px;gap:6px">${mode === 'cur' ? '<span class="badge key">큐레이터 선정</span>' : ''}${a.hm ? '<span class="badge line">Human Made</span>' : ''}</div><p class="big">${esc(a.title)} · ${esc(a.artist)}</p><p class="p">${esc(a.medium)} · ${esc(a.size)}</p></div>`
-      + `<div class="row" style="margin:0;gap:12px 20px"><p class="big">${esc(a.price)}</p>${saveBtn(a)}<a class="pill" href="#/taste">비슷한 작품 추천받기</a></div>`;
+      + `<div class="row" style="margin:0;gap:12px 20px"><p class="big">${esc(a.price)}</p><a class="pill" href="#/taste">비슷한 작품 추천받기</a></div>`;
     function drawGrid() {
       isStrip = false; closeBtn.hidden = true;
       body.innerHTML = `<div class="${mode === 'cur' ? 'thumbs' : 'cards'}">` + getItems().map((w, i) => `<div class="cardw"><button type="button" class="thumb" data-i="${i}" aria-label="${label(w)}">${art(w, 'img')}${mode === 'cur' ? `<p class="mono" style="margin:8px 0 0">${esc(w.title)} · ${esc(w.artist)}</p>` : `<p class="t">${esc(w.title)} · ${esc(w.artist)}</p><p class="p">${esc(w.price)}</p>`}</button>${earHtml(w.key, w.title)}</div>`).join('') + '</div>';

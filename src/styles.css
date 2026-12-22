@@ -93,10 +93,6 @@ label.f { display: block; margin-top: 16px; font-size: 14px; font-weight: 500; }
 .scap .t { margin: 10px 0 0; font-size: 16px; font-weight: 500; }
 .sinfo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--ink); }
 .big { margin: 0; font-size: 22px; font-weight: 500; }
-.savebtn { text-decoration: none; gap: 8px; }
-.savebtn .mini { position: relative; display: inline-block; width: 16px; height: 20px; border: 1px solid var(--ink); background: #fff; clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%); }
-.savebtn .mini::after { content: ""; position: absolute; top: -1px; right: -1px; width: 8px; height: 8px; background: var(--ink); clip-path: polygon(0 0, 0 100%, 100% 100%); }
-.savebtn[aria-pressed="true"] .mini::after { background: var(--ear); }
 .more { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 40px 0 8px; }
 .dots span { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); margin: 0 3px; animation: dp 1s infinite alternate; }
 .dots span:nth-child(2) { animation-delay: .2s; } .dots span:nth-child(3) { animation-delay: .4s; }
