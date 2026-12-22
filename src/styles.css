@@ -128,11 +128,14 @@ label.f { display: block; margin-top: 16px; font-size: 14px; font-weight: 500; }
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 56px 24px; align-items: start; margin-top: 28px; }
 .it { position: relative; transition: opacity .3s ease; }
 .grid.focusing .it:not(.on) { opacity: .25; }
-.it .cardw .img { width: 100%; }
+.abox { aspect-ratio: 4 / 5; display: flex; align-items: center; justify-content: center; }
+.abox .cardw { position: relative; max-width: 100%; max-height: 100%; }
+.abox .thumb, .abox .cardw .img { width: 100%; height: 100%; }
+.abox .cardw .img { object-fit: cover; aspect-ratio: auto !important; }
 /* 주목한 작품: 작품 가장자리에 옅은 붉은 라인(여백 없음). 접힌 모서리 자리는 라인도 함께 잘림 */
 .it .cardw::before { content: ""; position: absolute; inset: 0; z-index: 1; border: 1.5px solid rgba(200, 67, 45, .55); clip-path: polygon(0 0, calc(100% - var(--s)) 0, 100% var(--s), 100% 100%, 0 100%); opacity: 0; transition: opacity .3s ease, clip-path .2s ease; pointer-events: none; }
 .it.on .cardw::before, .it:has(.thumb:focus-visible) .cardw::before { opacity: 1; }
-.wl { display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 4; background: var(--bg); padding: 10px 0 6px; font-size: 14px; line-height: 1.5; pointer-events: none; }
+.wl { display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 4; background: var(--bg); padding: 10px 8px 6px; font-size: 14px; line-height: 1.5; pointer-events: none; }
 .it.on .wl, .it:has(:focus-visible) .wl { display: block; }
 .wl p { margin: 0; }
 .wsel { font-size: 12px; color: var(--sub); display: flex; align-items: center; gap: 5px; }
@@ -414,3 +417,8 @@ body.on-lock { overflow: hidden; }
   .grid .cardw:has(.ear[aria-pressed="true"]) { --s: 30px; }
   .grid .ear { pointer-events: none; }
 }
+
+/* 취향 추천 결과: 홈과 같은 작품 칸, 정보는 늘 보임. 마우스를 올리면 붉은 라인만(다른 작품은 옅어지지 않음) */
+.rgrid .wl.show { display: block; position: static; padding-top: 12px; pointer-events: auto; }
+.rgrid .it:hover .cardw::before { opacity: 1; }
+.wr { margin-top: 6px !important; font-size: 13px; color: var(--ink); line-height: 1.55; }

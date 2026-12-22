@@ -343,6 +343,13 @@
   const touchOnly = () => matchMedia('(hover: none)').matches;
   const saveBtn = (w) => { const on = isOn(w.key); return `<button type="button" class="pill xs savebtn" data-ear="${esc(w.key)}" data-name="${esc(w.title)}" aria-pressed="${on}" aria-label="${esc(w.title)} ${on ? '마이 어텐션에서 빼기' : '마이 어텐션에 담기'}"><span class="s-off">마이 어텐션에 담기</span><span class="s-on">마이 어텐션에서 빼기</span></button>`; };
   const labelHtml = (w) => `<p class="wa">${esc(w.artist)}</p><p class="wt">${esc(w.title)}</p>`;
+  // 작품 칸(홈·취향 추천 공통): 같은 높이 상자(4:5) 가운데에 작품, 정보는 왼쪽 정렬
+  // 정보 시작선은 작품 왼쪽 선보다 살짝 안쪽(8px). 세로로 좁은 작품은 작품 왼쪽 선 기준
+  const BOX = 0.8;
+  function boxHtml(w, i, src) {
+    const r = ratio(w.ar), narrow = r < BOX, inset = narrow ? ((1 - r / BOX) / 2 * 100).toFixed(2) : '0';
+    return { inset: `calc(${inset}% + 8px)`, html: `<div class="abox"><div class="cardw" style="aspect-ratio:${w.ar};${narrow ? 'height:100%' : 'width:100%'}"><button type="button" class="thumb" data-i="${i}" data-k="${esc(w.key)}" data-src="${src}" aria-label="${esc(w.title)} · ${esc(w.artist)} 크게 보기">${art(w, 'img')}</button>${earHtml(w.key, w.title)}</div></div>` };
+  }
   function gallery(sec, getItems, mode) {
     const body = sec.querySelector('[data-body]');
     let focus = -1, timer = null;
@@ -353,8 +360,7 @@
       g.querySelectorAll('.it').forEach((el, n) => el.classList.toggle('on', n === i));
     }
     function draw() {
-      body.innerHTML = '<div class="grid">' + getItems().map((w, i) => `<div class="it" data-i="${i}"><div class="cardw"><button type="button" class="thumb" data-i="${i}" aria-label="${esc(w.title)} · ${esc(w.artist)} 크게 보기">${art(w, 'img')}</button>${earHtml(w.key, w.title)}</div>`
-        + `<div class="wl" aria-hidden="true">${labelHtml(w)}</div></div>`).join('') + '</div>';
+      body.innerHTML = '<div class="grid">' + getItems().map((w, i) => { const b = boxHtml(w, i, mode); return `<div class="it" data-i="${i}">${b.html}<div class="wl" aria-hidden="true" style="padding-left:${b.inset}">${labelHtml(w)}</div></div>`; }).join('') + '</div>';
       setFocus(focus < getItems().length ? focus : -1);
       if (mode === 'all') moreState();
     }
@@ -391,10 +397,11 @@
     if (!ITEMS[k]) return;
     oneK = k; oneSrc = src; drawOne();
     $('oneView').hidden = false; document.body.classList.add('one-lock'); $('oneView').focus({ preventScroll: true });
-    track('view_item', { item_id: k, source: src === 'cur' ? 'home_curator' : 'home_all' });
+    track('view_item', { item_id: k, source: src === 'cur' ? 'home_curator' : src === 'all' ? 'home_all' : 'recommend' });
   }
   function closeOne() { if ($('oneView').hidden) return; $('oneView').hidden = true; oneK = null; document.body.classList.remove('one-lock'); }
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-one]'); if (b) openOne(b.dataset.one, b.dataset.src); });
+  document.addEventListener('click', (e) => { const t = e.target.closest('.rgrid .thumb'); if (t) openOne(t.dataset.k, 'recommend'); });
   $('oneClose').onclick = closeOne;
   $('oneView').addEventListener('click', (e) => { if (e.target === $('oneView')) closeOne(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !onState) closeOne(); });
@@ -678,8 +685,13 @@
   fetch('/api/catalog').then((r) => r.json()).then((d) => { QUIZ = d.quiz; BUDGETS = d.budgets; OWNED = d.owned || []; renderQuiz(); renderGroups(); renderOwned(); })
     .catch(() => { $('cErr').textContent = '작품 목록을 불러오지 못했어요. 새로고침해 주세요.'; });
 
-  const cardHtml = (c, pre) => { ITEMS[pre + c.id] = { title: c.title, artist: c.artist, price: Number(c.price).toLocaleString('ko-KR') + '만 원', medium: c.medium, ar: c.ar, color: c.color, img: c.img }; return cardHtml0(c, pre); };
-  const cardHtml0 = (c, pre) => `<div class="cardw"><div class="card">${art(c, 'img', c.title + ' · ' + c.artist)}<span class="badge key" style="margin-top:10px">큐레이터 선정</span><p class="t">${esc(c.title)} · ${esc(c.artist)}</p><p class="p">${esc(c.medium)} · ${Number(c.price).toLocaleString('ko-KR')}만 원</p><p class="r">${esc(c.reason)}</p></div>${earHtml(pre + c.id, c.title)}</div>`;
+  // 추천 카드: 홈과 같은 작품 칸 + 정보는 늘 보임(큐레이터 선정 · 작가 · 작품명 · 재료·가격 · 추천 이유). 누르면 한 점 보기
+  const cardHtml = (c, pre) => {
+    const k = pre + c.id, w = { key: k, title: c.title, artist: c.artist, price: Number(c.price).toLocaleString('ko-KR') + '만 원', medium: c.medium, size: c.size || '', hm: c.hm, ar: c.ar, color: c.color, img: c.img };
+    ITEMS[k] = w;
+    const b = boxHtml(w, 0, 'recommend');
+    return `<div class="it">${b.html}<div class="wl show" style="padding-left:${b.inset}"><p class="wsel">큐레이터 선정<i class="rdot" aria-hidden="true"></i></p><p class="wa">${esc(w.artist)}</p><p class="wt">${esc(w.title)}</p><p class="wm">${esc(w.medium)}</p><p class="wp">${esc(w.price)}</p><p class="wr">${esc(c.reason)}</p></div></div>`;
+  };
   async function recommend(force, trigger = 'submit') {
     $('cErr').textContent = '';
     const isTest = force !== 'real' && simOn('cSim');
