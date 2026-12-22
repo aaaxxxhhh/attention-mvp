@@ -144,6 +144,7 @@
       toast('마이 어텐션에서 뺐어요', 2400);
     }
     if (!$('v-attention').hidden) renderAttn();
+    if (oneK) drawOne();
   });
   // 담기 안내: 처음 3번은 설명 한 줄을 함께, 4번째부터는 '마이 어텐션 +1'만 보여 줌(이 기기 기준)
   const local = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
@@ -273,7 +274,7 @@
     }
     onState = { k, preset: pid, t: Date.now() };
     // 브라우저 전체 화면 기능은 쓰지 않음(크롬이 화면 위에 사이트 주소 안내를 띄우기 때문). 창 안을 꽉 채우는 화면 덮개로 보여 줌
-    const src = location.hash.startsWith('#/custom') ? 'custom' : 'my_attention';
+    const src = location.hash.startsWith('#/custom') ? 'custom' : oneK ? 'home' : 'my_attention';
     track('my_attention_on', { item_id: k, preset: pid, source: src, display_mode: 'in_app', orientation: innerWidth >= innerHeight ? 'landscape' : 'portrait' });
   }
   function hideOn() {
@@ -310,71 +311,109 @@
   }));
   ALL.forEach((w) => { ITEMS[w.key] = w; });
 
-  // 작품 목록: 마우스를 0.25초 올리면 한 줄로 크게 보기(스크롤하며 지나갈 때는 펼치지 않음), 클릭하면 고정
-  // 좁은 화면(600px 이하)에서는 한 줄 보기가 세로 목록으로 바뀌고 작품마다 정보가 붙음
+  // 히어로 캐러셀: 배너마다 대상 1명·버튼 1개. 자동으로 넘기지 않음(직접 넘김: 화살표·막대·밀기)
+  // 관리자 페이지가 생기면 이 목록(노출 여부·순서·작품·문구·버튼)을 관리자 설정에서 불러옴
+  const HERO = [
+    { id: 'collector', show: true, who: '컬렉터님께', title: ['내 취향,', '내가 아는 것보다', '더 깊이'], desc: '마음이 가는 작품 3점만 골라 주세요. 그 안에 숨은 취향을 읽고, 내 공간에 어울릴 작품을 찾아 드려요.', btn: '작품 3점 고르고 내 취향 작품 찾기', href: '#/taste', work: 'c0' },
+    { id: 'artist', show: true, who: '작가님께', title: ['작업 이야기,', '말로는 되는데', '글로는 막막했다면'], desc: '질문 6개에 답하면 작가님의 말투 그대로 작품 소개글이 완성돼요. attention이 고객에게 소개할게요.', btn: '작가님이신가요? 작품 소개하기', href: '#/artist', work: 'c2' },
+    { id: 'pick', show: false, who: '이번 주 선정', title: ['이번 주,', '큐레이터의 눈길이', '머문 곳'], desc: 'attention 큐레이터가 직접 고른 신진 작가의 작품을 가장 먼저 만나보세요.', btn: '이번 주 선정 작품 보기', to: 'galCur', work: 'c1' }
+  ].filter((h) => h.show);
+  let heroI = 0;
+  function drawHero() {
+    const h = HERO[heroI], w = ITEMS[h.work] || CUR[0];
+    $('heroText').innerHTML = `<p class="eyebrow">${esc(h.who)}</p><h1>${h.title.map(esc).join('<br>')}</h1><p class="sub">${esc(h.desc)}</p>`
+      + `<div class="row"><a class="pill pill-on" href="${h.href || '#/'}"${h.to ? ` data-to="${h.to}"` : ''} data-hero="${h.id}">${esc(h.btn)}</a></div>`;
+    $('heroFig').innerHTML = `${art(w, 'img', `${w.title} · ${w.artist}`)}<figcaption class="hcap"><b>${esc(w.artist)}</b> · <span class="ti">${esc(w.title)}</span> · ${esc(w.medium)}</figcaption>`;
+    $('heroBars').innerHTML = HERO.map((x, i) => `<button type="button" class="bar" aria-label="${i + 1}번째 배너 보기" aria-current="${i === heroI}" data-bar="${i}"></button>`).join('');
+    $('heroCtl').hidden = HERO.length < 2;
+  }
+  const heroGo = (d) => { heroI = (heroI + d + HERO.length) % HERO.length; drawHero(); };
+  $('heroPrev').onclick = () => heroGo(-1);
+  $('heroNext').onclick = () => heroGo(1);
+  $('heroBars').addEventListener('click', (e) => { const b = e.target.closest('[data-bar]'); if (b) { heroI = Number(b.dataset.bar); drawHero(); } });
+  $('hero').addEventListener('click', (e) => { const a = e.target.closest('[data-hero]'); if (a) track('select_promotion', { source: 'hero_' + a.dataset.hero }); });
+  let tx = null;
+  $('hero').addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
+  $('hero').addEventListener('touchend', (e) => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(dx) > 50) heroGo(dx < 0 ? 1 : -1); });
+  drawHero();
+
+  // 작품 목록(주목 모드): 같은 폭 칸·위쪽 정렬. 기본은 작품만 보임
+  // 마우스를 0.25초 올리면 그 작품에 주목(빨간 점·정보 펼침), 나머지는 흐려짐. 칸 위치는 그대로. 클릭하면 한 점 보기
+  // 터치 화면(마우스 올리기 없음): 누르면 정보가 보이고, 정보 안의 [크게 보기]로 한 점 보기
+  const touchOnly = () => matchMedia('(hover: none)').matches;
+  const saveBtn = (w) => { const on = isOn(w.key); return `<button type="button" class="pill xs savebtn" data-ear="${esc(w.key)}" data-name="${esc(w.title)}" aria-pressed="${on}" aria-label="${esc(w.title)} ${on ? '마이 어텐션에서 빼기' : '마이 어텐션에 담기'}"><span class="s-off">마이 어텐션에 담기</span><span class="s-on">마이 어텐션에서 빼기</span></button>`; };
+  const labelHtml = (w, cur) => `${cur ? '<p class="wsel">큐레이터 선정<i class="rdot" aria-hidden="true"></i></p>' : ''}<p class="wa">${esc(w.artist)}</p><p class="wt">${esc(w.title)}</p><p class="wm">${esc(w.medium)} · ${esc(w.size)}${w.hm ? ' · Human Made' : ''}</p><p class="wp">${esc(w.price)}</p>`;
   function gallery(sec, getItems, mode) {
-    const body = sec.querySelector('[data-body]'), closeBtn = sec.querySelector('[data-close]');
-    let hover = null, pinned = null, timer = null, waitI = null, settleUntil = 0, isStrip = false;
-    const cur = () => (pinned ?? hover);
-    const cancel = () => { clearTimeout(timer); timer = null; };
-    const label = (w) => `${esc(w.title)} · ${esc(w.artist)} 크게 보기`;
-    const infoHtml = (a) => `<div style="min-width:0"><div class="row" style="margin:0 0 10px;gap:6px">${mode === 'cur' ? '<span class="badge key">큐레이터 선정</span>' : ''}${a.hm ? '<span class="badge line">Human Made</span>' : ''}</div><p class="big">${esc(a.title)} · ${esc(a.artist)}</p><p class="p">${esc(a.medium)} · ${esc(a.size)}</p></div>`
-      + `<div class="row" style="margin:0;gap:12px 20px"><p class="big">${esc(a.price)}</p><a class="pill" href="#/taste">비슷한 작품 추천받기</a></div>`;
-    function drawGrid() {
-      isStrip = false; closeBtn.hidden = true;
-      body.innerHTML = `<div class="${mode === 'cur' ? 'thumbs' : 'cards'}">` + getItems().map((w, i) => `<div class="cardw"><button type="button" class="thumb" data-i="${i}" aria-label="${label(w)}">${art(w, 'img')}${mode === 'cur' ? `<p class="mono" style="margin:8px 0 0">${esc(w.title)} · ${esc(w.artist)}</p>` : `<p class="t">${esc(w.title)} · ${esc(w.artist)}</p><p class="p">${esc(w.price)}</p>`}</button>${earHtml(w.key, w.title)}</div>`).join('') + '</div>';
+    const body = sec.querySelector('[data-body]');
+    let focus = -1, timer = null;
+    const grid = () => body.querySelector('.grid');
+    function setFocus(i) {
+      focus = i; const g = grid(); if (!g) return;
+      g.classList.toggle('focusing', i >= 0);
+      g.querySelectorAll('.it').forEach((el, n) => el.classList.toggle('on', n === i));
+    }
+    function draw() {
+      body.innerHTML = '<div class="grid">' + getItems().map((w, i) => `<div class="it" data-i="${i}"><div class="cardw"><button type="button" class="thumb" data-i="${i}" aria-label="${esc(w.title)} · ${esc(w.artist)} ${touchOnly() ? '정보 보기' : '크게 보기'}">${art(w, 'img')}</button>${earHtml(w.key, w.title)}</div>`
+        + `<div class="wl">${labelHtml(w, mode === 'cur')}<div class="acts">${saveBtn(w)}<button type="button" class="txt" data-one="${esc(w.key)}" data-src="${mode}">크게 보기 →</button></div></div></div>`).join('') + '</div>';
+      setFocus(focus < getItems().length ? focus : -1);
       if (mode === 'all') moreState();
     }
-    function drawStrip() {
-      isStrip = true; closeBtn.hidden = false;
-      body.innerHTML = '<div class="strip">' + getItems().map((w, i) => `<div class="sitem"><div class="cardw scard" style="aspect-ratio:${w.ar}"><button type="button" class="thumb" data-i="${i}" aria-label="${label(w)}">${w.img ? `<img class="img" src="${esc(w.img)}" alt="">` : `<div class="img" style="background:${w.color}"></div>`}</button>${earHtml(w.key, w.title)}</div><div class="scap"><p class="t">${esc(w.title)} · ${esc(w.artist)}</p><p class="p">${esc(w.price)} · ${esc(w.medium)} · ${esc(w.size)}</p></div></div>`).join('') + '</div><div class="sinfo"></div>';
-      if (mode === 'all') moreState();
-      setActive();
-      // 펼친 작품이 보이도록: 넓은 화면은 한 줄 안에서 가로로, 좁은 화면은 페이지를 세로로 이동
-      const strip = body.querySelector('.strip'), it = strip.children[cur()];
-      if (!it) return;
-      if (getComputedStyle(strip).flexDirection === 'row') strip.scrollLeft = Math.max(0, it.offsetLeft - strip.offsetLeft - (strip.clientWidth - it.offsetWidth) / 2);
-      else it.scrollIntoView({ block: 'center' });
-    }
-    function setActive() {
-      const c = cur(), items = getItems();
-      body.querySelectorAll('.sitem').forEach((el, i) => el.classList.toggle('dim', i !== c));
-      body.querySelector('.sinfo').innerHTML = infoHtml(items[Math.min(c, items.length - 1)]);
-    }
-    function show(i) { hover = i; if (isStrip) setActive(); else { settleUntil = Date.now() + 350; drawStrip(); } }
-    body.addEventListener('mousemove', (e) => {
-      if (e.target.closest('.ear')) { cancel(); return; }
-      const t = e.target.closest('.thumb');
-      if (!t) { if (!isStrip) { cancel(); waitI = null; } return; }
-      const i = Number(t.dataset.i);
-      if (!isStrip) { if (!timer || waitI !== i) { waitI = i; cancel(); timer = setTimeout(() => { timer = null; show(i); }, 250); } }
-      else if (pinned === null && hover !== i && Date.now() > settleUntil) show(i);
+    body.addEventListener('mouseover', (e) => {
+      if (touchOnly()) return;
+      const it = e.target.closest('.it'); if (!it) return;
+      const i = Number(it.dataset.i); clearTimeout(timer);
+      if (i !== focus) timer = setTimeout(() => setFocus(i), focus >= 0 ? 0 : 250);
     });
+    body.addEventListener('mouseleave', () => { clearTimeout(timer); setFocus(-1); });
     body.addEventListener('click', (e) => {
       const t = e.target.closest('.thumb'); if (!t) return;
-      cancel(); waitI = null; const i = Number(t.dataset.i);
-      pinned = pinned === i ? null : i; show(i);
+      const i = Number(t.dataset.i); clearTimeout(timer);
+      if (touchOnly()) setFocus(focus === i ? -1 : i);
+      else openOne(getItems()[i].key, mode);
     });
-    sec.addEventListener('mouseleave', () => { cancel(); waitI = null; if (pinned === null && isStrip) { hover = null; drawGrid(); } });
-    closeBtn.addEventListener('click', () => { cancel(); hover = null; pinned = null; drawGrid(); sec.scrollIntoView({ block: 'start' }); });
-    drawGrid();
-    return { draw: () => (isStrip ? drawStrip() : drawGrid()), isOpen: () => isStrip };
+    document.addEventListener('click', (e) => { if (focus >= 0 && !body.contains(e.target) && !e.target.closest('#oneView, #toast, #onView')) setFocus(-1); });
+    draw();
+    return { draw, reset: () => { focus = -1; draw(); } };
   }
 
-  gallery($('galCur'), () => CUR, 'cur');
-  let allCount = 12, loading = false;
-  const more = $('allMore');
-  function moreState() {
-    const open = allGal && allGal.isOpen();
-    more.hidden = open;
-    more.innerHTML = allCount < ALL_MAX
-      ? '<span class="dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="hint" style="margin:0">작품을 더 불러오고 있어요</span>'
-      : '<span class="hint" style="margin:0">이번 주 작품을 다 봤어요. <a href="#/taste" style="text-decoration:underline">취향 진단</a>으로 나에게 맞는 작품을 더 찾아보세요.</span>';
+  // 한 점 보기: 벽에 건 것처럼 크게 + 작품 정보 전체. 담은 작품은 바로 마이 어텐션 ON·액자 커스텀
+  let oneK = null, oneSrc = 'home';
+  function drawOne() {
+    const w = { k: oneK, ...ITEMS[oneK] }, c = cfgOf(oneK), on = isOn(oneK), cur = oneK[0] === 'c';
+    $('oneStage').style.background = wallOf(c);
+    $('oneStage').innerHTML = scene(w, c, 'min(58vh, 540px)', 'min(46vw, 520px)', 1);
+    $('oneInfo').innerHTML = `${cur ? '<p class="wsel">큐레이터 선정<i class="rdot" aria-hidden="true"></i></p>' : ''}<p class="wa">${esc(w.artist)}</p><h2 class="wt" id="oneTitle">${esc(w.title)}</h2>`
+      + `<p class="wm">${esc(w.medium)}<br>${esc(w.size)}${w.hm ? ' · Human Made' : ''}</p><p class="wp">${esc(w.price)}</p>`
+      + `<div class="oacts">${saveBtn({ key: oneK, title: w.title })}${on ? `<button type="button" class="pill sm pill-on" data-on="${esc(oneK)}">마이 어텐션 ON</button><a class="txt" href="#/custom?k=${encodeURIComponent(oneK)}">액자 커스텀 →</a>` : ''}<a class="txt" href="#/taste">비슷한 작품 추천받기 →</a></div>`;
   }
-  let allGal = null;
-  allGal = gallery($('galAll'), () => ALL.slice(0, allCount), 'all');
+  function openOne(k, src) {
+    if (!ITEMS[k]) return;
+    oneK = k; oneSrc = src; drawOne();
+    $('oneView').hidden = false; document.body.classList.add('one-lock'); $('oneView').focus({ preventScroll: true });
+    track('view_item', { item_id: k, source: src === 'cur' ? 'home_curator' : 'home_all' });
+  }
+  function closeOne() { if ($('oneView').hidden) return; $('oneView').hidden = true; oneK = null; document.body.classList.remove('one-lock'); }
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-one]'); if (b) openOne(b.dataset.one, b.dataset.src); });
+  $('oneClose').onclick = closeOne;
+  $('oneView').addEventListener('click', (e) => { if (e.target === $('oneView')) closeOne(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !onState) closeOne(); });
+  window.addEventListener('hashchange', closeOne);
+
+  gallery($('galCur'), () => CUR, 'cur');
+  // 모든 작품: 아래로 내리면 8점씩 이어서 불러옴(무한 스크롤). 정렬: 최신순 · 높은 가격순 · 낮은 가격순
+  // 나중 순서(저장소 연결 후): 최신순 → 많이 본 순 → 마이 어텐션 많은 순 → 높은 가격순 → 낮은 가격순
+  let allCount = 12, loading = false, sortBy = 'new';
+  const more = $('allMore');
+  const sortedAll = () => sortBy === 'new' ? ALL : [...ALL].sort((a, b) => sortBy === 'high' ? won(b.price) - won(a.price) : won(a.price) - won(b.price));
+  function moreState() {
+    more.innerHTML = allCount < ALL_MAX
+      ? '<span class="dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="hint" style="margin:0">아래로 내리면 작품이 계속 이어져요</span>'
+      : '<span class="hint" style="margin:0">소개된 작품을 모두 둘러보셨어요. <a href="#/taste" style="text-decoration:underline">취향 진단으로 나에게 꼭 맞는 작품을 찾아보세요 →</a></span>';
+  }
+  const allGal = gallery($('galAll'), () => sortedAll().slice(0, allCount), 'all');
+  $('allSort').onchange = (e) => { sortBy = e.target.value; allCount = 12; allGal.reset(); track('sort_select', { source: sortBy }); };
   const io = new IntersectionObserver((ents) => {
-    if (!ents[0].isIntersecting || loading || allCount >= ALL_MAX || allGal.isOpen() || $('v-home').hidden) return;
+    if (!ents[0].isIntersecting || loading || allCount >= ALL_MAX || $('v-home').hidden) return;
     loading = true;
     setTimeout(() => { allCount = Math.min(ALL_MAX, allCount + ALL_STEP); loading = false; allGal.draw(); io.unobserve(more); io.observe(more); }, 600);
   }, { rootMargin: '200px' });
