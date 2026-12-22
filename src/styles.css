@@ -125,7 +125,11 @@ label.f { display: block; margin-top: 16px; font-size: 14px; font-weight: 500; }
 .sel { height: 40px; padding: 0 34px 0 16px; border: 1px solid var(--line2); border-radius: 999px; background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%231F1D1C'/></svg>") no-repeat right 14px center; font: inherit; font-size: 14px; color: var(--ink); appearance: none; -webkit-appearance: none; cursor: pointer; }
 .sel:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 /* 작품 목록(주목 모드): 같은 폭 4칸·위쪽 정렬. 정보는 주목한 작품에만, 아래 줄 위에 떠서 칸이 밀리지 않음 */
-.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 56px 24px; align-items: start; margin-top: 28px; }
+/* 줄 간격 80px: 마우스를 올렸을 때 내려오는 작가명·작품명(약 61px)이 아래 작품을 가리지 않게 */
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 80px 24px; align-items: start; margin-top: 28px; }
+.grid .wl .wa, .grid .wl .wt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grid.rgrid { row-gap: 56px; }
+.rgrid .wl .wa, .rgrid .wl .wt { white-space: normal; }
 .it { position: relative; transition: opacity .3s ease; }
 .grid.focusing .it:not(.on) { opacity: .25; }
 .abox { aspect-ratio: 4 / 5; display: flex; align-items: center; justify-content: center; }
