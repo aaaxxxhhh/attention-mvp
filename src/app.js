@@ -165,36 +165,55 @@
   $('loginBack').onclick = (e) => { e.preventDefault(); pendingKey = null; restoreY = loginY; location.hash = loginBack && loginBack !== '#/login' ? loginBack : '#/'; };
   $('logout').onclick = () => { auth.on = false; persist(); syncEars(); syncNav(); location.hash = '#/'; toast('로그아웃했어요'); };
   /* ---------- 마이 어텐션: 보관함 · 액자 커스텀 · ON(전체 화면) ---------- */
-  // 액자 스타일 7종(시안 v1). bw 액자 두께, pad 매트 여백(px, 보관함 카드 기준). d = 세부 설정 [액자, 매트, 종이 질감, 벽 색, 가구 톤]
+  // 액자 커스텀: 세부 설정 5가지(액자·매트·종이 질감·벽 색·가구 톤)를 각각 고르고, 스타일 6종은 이 조합을 한 번에 맞춰 주는 묶음
+  // 액자 두께·매트 여백은 보관함 카드 기준(px). 종이 질감은 작품 표면과 매트 색에 함께 적용
+  const OPT = {
+    frame: { label: '액자', list: [['none', '없음', 0, 'transparent'], ['blackmetal', '블랙 메탈', 6, '#151515'], ['silvermetal', '실버 메탈', 6, '#B9BCC0'], ['whitewood', '화이트 우드', 10, '#F4F3F0'], ['oak', '오크', 14, '#B88A5A'], ['walnut', '월넛', 14, '#5C3D2E'], ['gold', '클래식 골드', 16, '#B8974E']] },
+    mat: { label: '매트', hint: '작품과 액자 사이 여백', list: [['none', '없음', 0], ['narrow', '좁게', 12], ['normal', '보통', 22], ['wide', '넓게', 30]] },
+    paper: { label: '종이 질감', list: [['none', '없음', '#FFFFFF'], ['matte', '무광 화이트지', '#FFFFFF'], ['cotton', '코튼지', '#F7F3EA'], ['hanji', '한지', '#EFE6D6'], ['linen', '리넨 캔버스', '#F4EEDF']] },
+    wall: { label: '벽 색', list: [['white', '화이트', '#F4F3F0'], ['ivory', '아이보리', '#EFEDE8'], ['greige', '그레이지', '#DCDAD5'], ['sage', '세이지 그린', '#C9D1C0'], ['dark', '다크', '#2F3B34']] },
+    furn: { label: '가구 톤', list: [['none', '없음', null], ['oak', '오크', '#B88A5A'], ['walnut', '월넛', '#5C3D2E'], ['black', '블랙', '#1E1E1E'], ['white', '화이트', '#F1EFEA']] }
+  };
+  const KEYS = Object.keys(OPT);
   const PRESETS = [
-    { id: 'raw', name: '원본', wall: '#EFEDE8', bw: 0, fc: 'transparent', mat: 'transparent', pad: 0, d: ['없음', '없음', '없음', '아이보리', '-'] },
-    { id: 'only', name: '작품만', wall: '#0E0E0E', bw: 0, fc: 'transparent', mat: 'transparent', pad: 0, d: ['없음', '없음', '없음', '-', '-'] },
-    { id: 'white', name: '화이트 미니멀', wall: '#ECEAE5', bw: 10, fc: '#F4F3F0', mat: '#FFFFFF', pad: 26, d: ['화이트 우드', '넓게', '무광 화이트지', '화이트', '화이트'] },
-    { id: 'wood', name: '내추럴 우드', wall: '#E9E2D6', bw: 14, fc: '#B88A5A', mat: '#F7F3EA', pad: 22, d: ['오크', '보통', '코튼지', '아이보리', '오크'] },
-    { id: 'black', name: '모던 블랙', wall: '#DCDAD5', bw: 6, fc: '#151515', mat: '#FFFFFF', pad: 28, d: ['블랙 메탈', '넓게', '무광 화이트지', '그레이지', '블랙'] },
-    { id: 'gold', name: '클래식 갤러리', wall: '#2F3B34', bw: 16, fc: '#B8974E', mat: '#F4EEDF', pad: 20, d: ['클래식 골드', '보통', '리넨 캔버스', '다크', '월넛'] },
-    { id: 'vintage', name: '웜 빈티지', wall: '#CDBBA3', bw: 14, fc: '#5C3D2E', mat: '#EFE6D6', pad: 20, d: ['월넛', '좁게', '한지', '아이보리', '월넛'] }
+    { id: 'raw', name: '원본', c: { frame: 'none', mat: 'none', paper: 'none', wall: 'ivory', furn: 'none' } },
+    { id: 'white', name: '화이트 미니멀', c: { frame: 'whitewood', mat: 'wide', paper: 'matte', wall: 'white', furn: 'white' } },
+    { id: 'wood', name: '내추럴 우드', c: { frame: 'oak', mat: 'normal', paper: 'cotton', wall: 'ivory', furn: 'oak' } },
+    { id: 'black', name: '모던 블랙', c: { frame: 'blackmetal', mat: 'wide', paper: 'matte', wall: 'greige', furn: 'black' } },
+    { id: 'gold', name: '클래식 갤러리', c: { frame: 'gold', mat: 'normal', paper: 'linen', wall: 'dark', furn: 'walnut' } },
+    { id: 'vintage', name: '웜 빈티지', c: { frame: 'walnut', mat: 'narrow', paper: 'hanji', wall: 'ivory', furn: 'walnut' } }
   ];
-  const DETAIL = ['액자', '매트', '종이 질감', '벽 색', '가구 톤'];
-  const presetOf = (k) => PRESETS.find((p) => p.id === (store.get('attn.preset', {})[k])) || PRESETS[0];
+  const opt = (key, id) => OPT[key].list.find((o) => o[0] === id) || OPT[key].list[0];
+  // 저장된 설정 읽기(이전 형식: 스타일 id 문자열도 읽음)
+  function cfgOf(k) {
+    const v = store.get('attn.preset', {})[k];
+    if (v && typeof v === 'object') return { ...PRESETS[0].c, ...v };
+    return { ...(PRESETS.find((p) => p.id === v) || PRESETS[0]).c };
+  }
+  const presetIdOf = (c) => (PRESETS.find((p) => KEYS.every((key) => p.c[key] === c[key])) || { id: 'custom' }).id;
+  const presetName = (c) => (PRESETS.find((p) => p.id === presetIdOf(c)) || { name: '직접 설정' }).name;
   const ratio = (ar) => { const [a, b] = String(ar || '4 / 5').split('/').map(Number); return a && b ? a / b : 0.8; };
-  // 작품을 액자에 넣어 그림. h = 작품 높이 기준(CSS 길이), maxW = 가로 한계, s = 액자·매트 배율
-  function framed(w, p, h, maxW, s) {
+  // 벽 + 액자 걸린 작품 + 가구. h = 작품 높이 기준(CSS 길이), maxW = 작품 가로 한계, s = 액자·매트·가구 배율
+  function scene(w, c, h, maxW, s) {
+    const fr = opt('frame', c.frame), mt = opt('mat', c.mat), pp = opt('paper', c.paper), fu = opt('furn', c.furn);
     const r = ratio(w.ar), artStyle = `width:min(calc(${h} * ${r.toFixed(3)}), ${maxW});aspect-ratio:${w.ar}`;
     const pic = w.img ? `<img src="${esc(w.img)}" alt="${esc(w.title)}" style="${artStyle};object-fit:cover;display:block">`
       : `<div role="img" aria-label="${esc(w.title)}" style="${artStyle};background:${w.color}"></div>`;
-    const shadow = p.id === 'only' ? 'none' : p.bw ? '0 14px 32px rgba(0,0,0,.24)' : '0 10px 24px rgba(0,0,0,.16)';
-    return `<div class="frame" style="border:${Math.round(p.bw * s)}px solid ${p.fc};background:${p.mat};padding:${Math.round(p.pad * s)}px;box-shadow:${shadow}">${pic}</div>`;
+    const shadow = fr[2] ? '0 14px 32px rgba(0,0,0,.24)' : '0 10px 24px rgba(0,0,0,.16)';
+    const framed = `<div class="frame" data-paper="${pp[0]}" style="border:${Math.round(fr[2] * s)}px solid ${fr[3]};background-color:${mt[2] ? pp[2] : 'transparent'};padding:${Math.round(mt[2] * s)}px;box-shadow:${shadow}"><div class="surface">${pic}</div></div>`;
+    const furn = fu[2] ? `<div class="furn" style="--fc:${fu[2]};--fs:${s}"></div>` : '';
+    return `<div class="scene">${framed}${furn}</div>`;
   }
+  const wallOf = (c) => opt('wall', c.wall)[2];
   const savedList = () => [...saved].map((k) => ITEMS[k] && { k, ...ITEMS[k] }).filter(Boolean);
   function renderAttn() {
     const list = savedList();
     $('attnCount').textContent = list.length ? `작품 ${list.length}점` : '';
     $('attnEmpty').hidden = list.length > 0;
     $('attnCards').innerHTML = list.map((w) => {
-      const p = presetOf(w.k);
-      return `<article class="acard"><div class="aprev" style="background:${p.wall}">${framed(w, p, p.id === 'only' ? '230px' : '170px', p.id === 'only' ? '210px' : '170px', 0.7)}${earHtml(w.k, w.title)}</div>`
-        + `<div class="ainfo"><div class="ahead"><div><p class="t">${esc(w.title)}</p><p class="p">${esc(w.artist)}</p></div><span class="pchip">${esc(p.name)}</span></div>`
+      const c = cfgOf(w.k);
+      return `<article class="acard"><div class="aprev" style="background:${wallOf(c)}">${scene(w, c, '150px', '170px', 0.6)}${earHtml(w.k, w.title)}</div>`
+        + `<div class="ainfo"><div class="ahead"><div><p class="t">${esc(w.title)}</p><p class="p">${esc(w.artist)}</p></div><span class="pchip">${esc(presetName(c))}</span></div>`
         + `<div class="abtns"><a class="pill sm" href="#/custom?k=${encodeURIComponent(w.k)}">액자 커스텀</a><button type="button" class="pill sm pill-on" data-on="${esc(w.k)}">마이 어텐션 ON</button></div>`
         + `<button type="button" class="pill sm soon" disabled><b>프린트 주문하기</b><span>판매 오픈 후 제공</span></button></div></article>`;
     }).join('');
@@ -205,31 +224,42 @@
     if (!k || !ITEMS[k] || !saved.has(k)) return false;
     curK = k; drawCustom(); return true;
   }
+  const swatch = (c) => { const fr = opt('frame', c.frame), mt = opt('mat', c.mat); return `<span class="sw" style="background:${wallOf(c)}"><i style="border:${fr[2] ? 3 : 0}px solid ${fr[3]};${mt[2] ? `box-shadow:inset 0 0 0 4px ${opt('paper', c.paper)[2]}` : ''}"></i></span>`; };
   function drawCustom() {
-    const w = { k: curK, ...ITEMS[curK] }, p = presetOf(curK);
+    const w = { k: curK, ...ITEMS[curK] }, c = cfgOf(curK), pid = presetIdOf(c);
     $('cName').textContent = `${w.title} · ${w.artist}`;
-    $('cStage').style.background = p.wall;
-    $('cStage').innerHTML = framed(w, p, p.id === 'only' ? 'min(60vh, 560px)' : 'min(46vh, 420px)', 'min(58vw, 560px)', 1);
-    $('cPresets').innerHTML = PRESETS.map((x) => `<button type="button" role="radio" aria-checked="${x.id === p.id}" data-preset="${x.id}"><span class="sw" style="background:${x.wall}"><i style="border:${Math.min(x.bw, 4) ? Math.max(3, Math.round(x.bw / 4)) : 0}px solid ${x.fc};${x.id === 'only' ? 'width:30px;height:40px' : ''}"></i></span>${esc(x.name)}</button>`).join('');
-    $('cDetail').innerHTML = DETAIL.map((label, i) => `<div><dt>${label}</dt><dd>${esc(p.d[i])}</dd></div>`).join('');
+    $('cStage').style.background = wallOf(c);
+    $('cStage').innerHTML = scene(w, c, 'min(42vh, 400px)', 'min(52vw, 520px)', 1);
+    $('cPresets').innerHTML = PRESETS.map((x) => `<button type="button" role="radio" aria-checked="${x.id === pid}" data-preset="${x.id}">${swatch(x.c)}${esc(x.name)}</button>`).join('');
+    $('cDetail').innerHTML = KEYS.map((key) => `<div class="drow" role="radiogroup" aria-label="${OPT[key].label}"><dt>${OPT[key].label}${OPT[key].hint ? `<small>${OPT[key].hint}</small>` : ''}</dt><dd>`
+      + OPT[key].list.map((o) => `<button type="button" class="ochip" role="radio" aria-checked="${c[key] === o[0]}" data-opt="${key}" data-val="${o[0]}">${key === 'wall' || (key === 'furn' && o[2]) ? `<i style="background:${o[2]}"></i>` : key === 'frame' && o[2] ? `<i style="background:${o[3]}"></i>` : ''}${esc(o[1])}</button>`).join('')
+      + '</dd></div>').join('');
+  }
+  function saveCfg(c, changed) {
+    const all = store.get('attn.preset', {}); all[curK] = c; store.set('attn.preset', all);
+    track('frame_customize', { item_id: curK, preset: presetIdOf(c), source: changed });
+    drawCustom();
   }
   $('cPresets').addEventListener('click', (e) => {
     const b = e.target.closest('[data-preset]'); if (!b || !curK) return;
-    const all = store.get('attn.preset', {});
-    if ((all[curK] || 'raw') === b.dataset.preset) return;
-    all[curK] = b.dataset.preset; store.set('attn.preset', all);
-    track('frame_customize', { item_id: curK, preset: b.dataset.preset });
-    drawCustom();
+    const p = PRESETS.find((x) => x.id === b.dataset.preset);
+    if (p.id === presetIdOf(cfgOf(curK))) return;
+    saveCfg({ ...p.c }, 'style');
+  });
+  $('cDetail').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-opt]'); if (!b || !curK) return;
+    const c = cfgOf(curK); if (c[b.dataset.opt] === b.dataset.val) return;
+    c[b.dataset.opt] = b.dataset.val; saveCfg(c, b.dataset.opt);
   });
   $('cOn').onclick = () => { if (curK) showOn(curK); };
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-on]'); if (b) showOn(b.dataset.on); });
   // ON: 작품만 화면 가득. 화면을 누르거나 Esc를 누르면 돌아감. 안내 문구는 처음 3번만 3초 보여 줌(이 기기 기준)
   let onState = null, hintT = null;
   function showOn(k) {
-    const w = { k, ...ITEMS[k] }, p = presetOf(k), v = $('onView');
-    v.style.background = p.wall;
+    const w = { k, ...ITEMS[k] }, c = cfgOf(k), pid = presetIdOf(c), v = $('onView');
+    v.style.background = wallOf(c);
     const fs = Math.min(1.5, Math.max(0.6, Math.min(innerWidth, innerHeight) / 600)); // 작은 화면은 액자·매트를 얇게
-    $('onArt').innerHTML = framed(w, p, p.id === 'only' ? '90vh' : '68vh', p.id === 'only' ? '94vw' : '72vw', fs);
+    $('onArt').innerHTML = scene(w, c, c.furn === 'none' ? '72vh' : '62vh', '72vw', fs);
     v.hidden = false; v.focus({ preventScroll: true });
     document.body.classList.add('on-lock');
     const n = local.get('attn.onHint', 0);
@@ -239,10 +269,10 @@
       $('onHint').textContent = matchMedia('(pointer: coarse)').matches ? '화면을 터치하면 돌아가요' : '화면을 클릭하면 돌아가요';
       hintT = setTimeout(() => { $('onHint').hidden = true; }, 3000);
     }
-    onState = { k, preset: p.id, t: Date.now() };
+    onState = { k, preset: pid, t: Date.now() };
     // 화면이 실제로 뜬 뒤 1건: 전체 화면(fullscreen) 또는 전체 화면을 막은 기기의 화면 덮개(in_app)
     const src = location.hash.startsWith('#/custom') ? 'custom' : 'my_attention';
-    const fire = (mode) => track('my_attention_on', { item_id: k, preset: p.id, source: src, display_mode: mode, orientation: innerWidth >= innerHeight ? 'landscape' : 'portrait' });
+    const fire = (mode) => track('my_attention_on', { item_id: k, preset: pid, source: src, display_mode: mode, orientation: innerWidth >= innerHeight ? 'landscape' : 'portrait' });
     if (v.requestFullscreen) v.requestFullscreen().then(() => fire('fullscreen'), () => fire('in_app'));
     else fire('in_app');
   }
