@@ -7,7 +7,7 @@ Claude Code가 이 저장소에서 작업할 때 따르는 규칙. 작성 aaa.at
 
 ## 구조
 - `src/` 화면(정적 HTML·CSS·JS, 해시 라우팅 `#/` 홈 · `#/artist` 작가 소개글 · `#/taste` 고객 취향 추천)
-- `api/` Vercel 서버 함수(`draft.js` 소개글 초안 F-AI-01, `recommend.js` 취향 추천 F-AI-02, `catalog.js` 예시 작품 목록)
+- `api/` Vercel 서버 함수(`draft.js` 소개글 초안 F-AI-01, `followup.js` 작가 인터뷰 꼬리 질문, `recommend.js` 취향 추천 F-AI-02, `catalog.js` 예시 작품 목록)
 - `lib/` Gemini 호출·재시도·호출 제한(`gemini.js`), 예시 데이터(`catalog.js`, 실제 작가·작품 아님)
 - `openspec/` 기능 명세(요구사항·시나리오), `docs/sources.md` 근거 문서 링크
 

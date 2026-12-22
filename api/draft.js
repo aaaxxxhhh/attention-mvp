@@ -93,7 +93,7 @@ export default async function handler(req, res) {
   const b = req.body || {};
   const work = b.work || {};
   const answers = Array.isArray(b.answers) ? b.answers.slice(0, 6) : [];
-  const qa = answers.map((a) => ({ q: clean(a?.q, 200), a: clean(a?.a, 1000), f: clean(a?.followQ, 200), fa: clean(a?.followA, 500) }));
+  const qa = answers.map((a) => ({ q: clean(a?.q, 200), a: clean(a?.a, 1000), f: clean(a?.followQ, 400), fa: clean(a?.followA, 1200) }));
   const filled = qa.filter((x) => x.a.trim());
   if (!clean(work.title, 100).trim()) return res.status(400).json({ error: 'need_title', message: '작품명을 입력해 주세요' });
   if (!filled.length) return res.status(400).json({ error: 'need_answer', message: '질문에 하나 이상 답해 주세요' });

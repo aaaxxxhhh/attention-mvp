@@ -90,7 +90,6 @@ label.f { display: block; margin-top: 16px; font-size: 14px; font-weight: 500; }
 /* 모서리 영역(44px)에 마우스를 올릴 때만 옅게 접힘 → 누르면 버건디로 접힌 채 남음. 터치 화면은 늘 옅게 작게 보임 */
 .cardw:has(.ear:hover), .cardw:has(.ear:focus-visible), .aprev:has(.ear:hover), .aprev:has(.ear:focus-visible) { --s: 26px; }
 .cardw:has(.ear[aria-pressed="true"]), .aprev:has(.ear[aria-pressed="true"]) { --s: 30px; }
-@media (hover: none) { .cardw { --s: 22px; } }
 .cardw .img { clip-path: polygon(0 0, calc(100% - var(--s)) 0, 100% var(--s), 100% 100%, 0 100%); transition: clip-path .2s ease; }
 .cardw .ear .cut { display: none; }
 .ear { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; padding: 0; margin: 0; background: none; cursor: pointer; z-index: 2; }
@@ -188,6 +187,7 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 @media (max-width: 600px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 14px; }
   .oneview { padding: 0; align-items: stretch; }
+  .oneclose { right: auto; left: 4px; } /* 작품 오른쪽 위 모서리(담기)와 겹치지 않게 닫기는 왼쪽 위 */
   .onebox { max-height: 100vh; }
 }
 
@@ -380,3 +380,36 @@ body.on-lock { overflow: hidden; }
   .aprev { height: 260px; }
 }
 .ochip[aria-checked="true"] i { border-color: rgba(255, 255, 255, .7); }
+
+/* 작가 소개글 인터뷰: 한 번에 하나씩 + 꼬리 질문 */
+.qbig { font-family: var(--serif); font-size: clamp(21px, 2.6vw, 26px); line-height: 1.45; font-weight: 700; margin: 10px 0 16px; max-width: 680px; }
+#aChat, #aWrap { max-width: 720px; }
+.ibars { display: flex; gap: 4px; margin: 28px 0 22px; }
+.ibars i { flex: 1; height: 2px; background: var(--line2); }
+.ibars i.on { background: var(--ink); }
+.ibars i.now { background: var(--red); }
+.thread { list-style: none; margin: 0 0 8px; padding: 0; }
+.thread li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.thread .tq { margin: 0; font-size: 13px; color: var(--sub); }
+.thread .ta { margin: 4px 0 0; font-size: 15px; }
+.theme { margin: 20px 0 0; font-size: 13px; color: var(--sub); }
+.iprev { margin: 10px 0 0; padding: 10px 12px; background: var(--sand); font-size: 14px; color: var(--sub); line-height: 1.6; }
+.iprev mark { background: none; border-bottom: 2px solid var(--red); color: var(--ink); padding: 0; }
+.ithink { display: flex; align-items: center; gap: 12px; padding: 28px 0; color: var(--sub); font-size: 15px; }
+.words { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+.words span { border: 1px solid var(--line2); border-radius: 999px; padding: 6px 14px; background: var(--sf); font-size: 14px; }
+.iedit { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+.iedit summary { cursor: pointer; font-size: 15px; min-height: 40px; display: flex; align-items: center; }
+/* 한 점 보기의 작품 모서리: 담기(마이 어텐션). 마우스는 모서리에 올릴 때 옅게, 터치 화면은 늘 옅게 보임 */
+.oneart { position: relative; line-height: 0; --s: 0px; }
+.oneart > img, .oneart > div[role="img"] { clip-path: polygon(0 0, calc(100% - var(--s)) 0, 100% var(--s), 100% 100%, 0 100%); transition: clip-path .2s ease; }
+.oneart .ear .cut { display: none; }
+.oneart:has(.ear:hover), .oneart:has(.ear:focus-visible) { --s: 30px; }
+.oneart:has(.ear[aria-pressed="true"]) { --s: 34px; }
+@media (hover: none) {
+  .oneart { --s: 28px; }
+  /* 목록에서는 모서리를 숨기고 누르면 바로 한 점 보기(관심이 있어 누른 것으로 봄). 담은 작품의 버건디 모서리만 보임 */
+  .grid .cardw { --s: 0px; }
+  .grid .cardw:has(.ear[aria-pressed="true"]) { --s: 30px; }
+  .grid .ear { pointer-events: none; }
+}

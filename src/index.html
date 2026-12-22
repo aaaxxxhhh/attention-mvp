@@ -73,7 +73,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <section class="band">
 <div class="wrap">
 <div><p class="eyebrow">컬렉터님께</p><h2>어떤 작품이 나와 맞을지<br>아직 모르겠다면</h2><p class="sub">끌리는 작품 3점만 고르면, 취향을 읽고 꼭 맞는 작품을 골라 드려요.</p><div class="row"><a class="pill" href="#/taste">취향 진단 지금 시작하기</a></div></div>
-<div><p class="eyebrow">작가님께</p><h2>작품 소개글,<br>혼자 쓰기 막막했다면</h2><p class="sub">질문 6개에 답하기만 하면, 작가님의 말투 그대로 소개글 초안을 만들어 드려요.</p><div class="row"><a class="pill" href="#/artist">질문 6개로 소개글 시작하기</a></div></div>
+<div><p class="eyebrow">작가님께</p><h2>작품 소개글,<br>혼자 쓰기 막막했다면</h2><p class="sub">한 질문씩 답하다 보면, 작가님도 몰랐던 작품 이야기가 소개글이 돼요.</p><div class="row"><a class="pill" href="#/artist">질문에 답하며 소개글 시작하기</a></div></div>
 </div>
 </section>
 </div>
@@ -84,8 +84,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <section class="block" id="aWrite">
 <p class="mono">작품 소개글 만들기</p>
 <h2 class="h1" style="font-size:clamp(28px,4.6vw,44px)">작가님의 이야기를 들려주세요</h2>
-<p class="sub">떠오르는 대로 답해 주세요. 정답은 없어요.</p>
-<div class="row" style="margin-top:18px"><button class="txt" id="aEx">예시 채우기</button><button class="txt" id="aClear">모두 지우기</button></div>
+<p class="sub">질문은 한 번에 하나씩 나와요. 말하듯 편하게 답해 주세요.</p>
+<div id="aStart">
+<p class="qbig" style="margin-top:28px">어떤 작품의 이야기를 들려주실 건가요?</p>
 <div class="grid2">
 <label class="f">작품명<input class="in" id="wTitle" placeholder="예) 빛의 층위 No.3"></label>
 <label class="f">재료<input class="in" id="wMedium" placeholder="예) 캔버스에 아크릴"></label>
@@ -93,13 +94,31 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <label class="f">제작 연도<input class="in" id="wYear" inputmode="numeric" placeholder="예) 2026"></label>
 </div>
 <label class="f">예전에 써 둔 글이 있다면 붙여 넣어 주세요 (선택)<textarea class="in" id="wNotes" rows="3" placeholder="작가노트, SNS 글, 전시 서문 등"></textarea></label>
-<div id="qList" style="margin-top:20px"></div>
+<div class="row"><button class="pill pill-on" id="iStart">이야기 시작하기</button><button class="txt" id="aEx">예시로 둘러보기</button></div>
+</div>
+<div id="aChat" hidden>
+<div class="ibars" id="iBars" aria-hidden="true"></div>
+<ol class="thread" id="iThread"></ol>
+<div id="iAsk">
+<p class="theme" id="iTheme"></p>
+<p class="iprev" id="iPrev" hidden></p>
+<p class="qbig" id="iQuestion" aria-live="polite"></p>
+<textarea class="in" id="iAns" rows="4" placeholder="떠오르는 대로 적어 주세요" aria-labelledby="iQuestion"></textarea>
 <p class="hint">쓰기 번거로우면 키보드의 마이크를 눌러 말로 답해도 돼요.</p>
-<p class="hint" id="aMore" hidden style="color:var(--key)">한 줄만 더 쓰면 소개글이 더 풍부해져요.</p>
+<div class="row"><button class="pill pill-on" id="iSend">답하기</button><button class="txt" id="iSkip">이 질문 넘기기</button></div>
+</div>
+<div id="iThink" class="ithink" hidden><span class="dots" aria-hidden="true"><span></span><span></span><span></span></span><span>작가님의 말을 읽고 있어요</span></div>
+</div>
+<div id="aWrap" hidden>
+<p class="qbig" style="margin-top:28px">작가님의 말에서<br>이런 단어들이 모였어요</p>
+<div class="words" id="iWords"></div>
+<p class="hint">빠뜨린 이야기가 있으면 더 들려주세요. 소개글은 이 말들로만 써요.</p>
+<details class="iedit"><summary>내 답변 다시 보기 · 고치기</summary><div id="iEditList"></div></details>
 <div class="row">
-<button class="pill" id="aGo">내 답변으로 소개글 초안 받기</button>
+<button class="pill pill-on" id="aGo">이 말들로 소개글 받기</button><button class="txt" id="iMore">더 이야기하기</button>
 <!-- [발표용] 오류 체험: 실제 출시 배포 전 삭제 -->
 <button class="toggle" id="aSim" aria-pressed="false" title="발표용: AI가 실패했을 때 화면을 보여 줘요"><span class="sw" aria-hidden="true"></span>오류 체험</button>
+</div>
 </div>
 <p class="err" id="aErr" role="alert"></p>
 </section>

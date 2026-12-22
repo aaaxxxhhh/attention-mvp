@@ -315,7 +315,7 @@
   // 관리자 페이지가 생기면 이 목록(노출 여부·순서·작품·문구·버튼)을 관리자 설정에서 불러옴
   const HERO = [
     { id: 'collector', show: true, who: '컬렉터님께', title: ['내 취향,', '내가 아는 것보다', '더 깊이'], desc: '마음이 가는 작품 3점만 골라 주세요. 그 안에 숨은 취향을 읽고, 내 공간에 어울릴 작품을 찾아 드려요.', btn: '작품 3점 고르고 내 취향 작품 찾기', href: '#/taste', work: 'c0' },
-    { id: 'artist', show: true, who: '작가님께', title: ['작업 이야기,', '말로는 되는데', '글로는 막막했다면'], desc: '질문 6개에 답하면 작가님의 말투 그대로 작품 소개글이 완성돼요. attention이 고객에게 소개할게요.', btn: '작가님이신가요? 작품 소개하기', href: '#/artist', work: 'c2' },
+    { id: 'artist', show: true, who: '작가님께', title: ['작업 이야기,', '말로는 되는데', '글로는 막막했다면'], desc: '대화하듯 질문에 답하면, 작가님의 말 속 이야기를 더 깊이 끌어내 소개글로 완성해요. attention이 고객에게 소개할게요.', btn: '작가님이신가요? 작품 소개하기', href: '#/artist', work: 'c2' },
     { id: 'pick', show: false, who: '이번 주 선정', title: ['이번 주,', '큐레이터의 눈길이', '머문 곳'], desc: 'attention 큐레이터가 직접 고른 신진 작가의 작품을 가장 먼저 만나보세요.', btn: '이번 주 선정 작품 보기', to: 'galCur', work: 'c1' }
   ].filter((h) => h.show);
   let heroI = 0;
@@ -380,7 +380,9 @@
   function drawOne() {
     const w = { k: oneK, ...ITEMS[oneK] }, c = cfgOf(oneK), on = isOn(oneK), cur = oneK[0] === 'c';
     $('oneStage').style.background = wallOf(c);
-    $('oneStage').innerHTML = scene(w, c, 'min(58vh, 540px)', 'min(46vw, 520px)', 1);
+    $('oneStage').innerHTML = scene(w, c, innerWidth <= 900 ? 'min(48vh, 520px)' : 'min(58vh, 540px)', innerWidth <= 900 ? 'min(82vw, 520px)' : 'min(46vw, 520px)', 1);
+    const surf = $('oneStage').querySelector('.surface');
+    if (surf) { surf.classList.add('oneart'); surf.insertAdjacentHTML('beforeend', earHtml(oneK, w.title)); }
     $('oneInfo').innerHTML = `${cur ? '<p class="wsel">큐레이터 선정<i class="rdot" aria-hidden="true"></i></p>' : ''}<p class="wa">${esc(w.artist)}</p><h2 class="wt" id="oneTitle">${esc(w.title)}</h2>`
       + `<p class="wm">${esc(w.medium)}<br>${esc(w.size)}${w.hm ? ' · Human Made' : ''}</p><p class="wp">${esc(w.price)}</p>`
       + `<div class="oacts">${saveBtn({ key: oneK, title: w.title })}${on ? `<button type="button" class="pill sm pill-on" data-on="${esc(oneK)}">마이 어텐션 ON</button><a class="txt" href="#/custom?k=${encodeURIComponent(oneK)}">액자 커스텀 →</a>` : ''}<a class="txt" href="#/taste">비슷한 작품 추천받기 →</a></div>`;
@@ -418,42 +420,131 @@
   }, { rootMargin: '200px' });
   io.observe(more);
 
-  /* ---------- 작가: 소개글 ---------- */
+  /* ---------- 작가: 소개글 (한 번에 하나씩 + AI 꼬리 질문, 질문 흐름 설계 v1) ---------- */
+  // 주제 6개의 첫 질문은 고정, 그 뒤는 작가의 답에서 표현 하나를 집어 AI가 꼬리 질문을 만듦(한 주제 최대 2번)
+  // AI가 실패하거나 늦으면(9초) 미리 정해 둔 꼬리 질문(f)으로 이어감. 답변은 늘 화면에 보관(정책서 P-18)
   const QS = [
-    { q: '이 작품을 한 문장으로 소개한다면 뭐라고 말하고 싶나요?', f: '그 문장에서 가장 중요한 단어 하나를 고른다면요?' },
-    { q: '이 재료와 기법을 고른 이유가 있나요?', f: '다른 재료로 했다면 무엇이 달라졌을까요?' },
-    { q: '이 작품을 시작하게 된 장면이 있다면, 그때 무엇이 보였나요?', f: '그 장면에서 가장 먼저 눈에 들어온 색은 무엇이었나요?' },
-    { q: '작업하면서 가장 오래 붙잡고 있던 부분은 어디인가요?', f: '그 부분이 어떻게 바뀌었을 때 손을 멈췄나요?' },
-    { q: '이 작품이 어떤 공간에 걸리면 좋겠나요?', f: '그 공간의 빛은 어떤 빛이었으면 하나요?' },
-    { q: '작품을 보는 사람이 무엇을 느끼면 좋겠나요?', f: '그 느낌을 처음 받았던 순간이 있었나요?' }
+    { t: '시작한 장면', q: '이 작품을 시작하게 된 장면이 있다면, 그때 무엇이 보였나요?', f: '그 장면에서 가장 먼저 눈에 들어온 색은 무엇이었나요?' },
+    { t: '재료와 기법', q: '이 재료와 기법을 고른 이유가 있나요?', f: '다른 재료로 했다면 무엇이 달라졌을까요?' },
+    { t: '오래 붙잡은 부분', q: '작업하면서 가장 오래 붙잡고 있던 부분은 어디인가요?', f: '그 부분이 어떻게 바뀌었을 때 손을 멈췄나요?' },
+    { t: '걸릴 공간', q: '이 작품이 어떤 공간에 걸리면 좋겠나요?', f: '그 공간의 빛은 어떤 빛이었으면 하나요?' },
+    { t: '전하고 싶은 마음', q: '작품을 보는 사람이 무엇을 느끼면 좋겠나요?', f: '그 느낌을 처음 받았던 순간이 있었나요?' },
+    { t: '한 문장', q: '이 작품을 한 문장으로 소개한다면 뭐라고 말하고 싶나요?', f: '그 문장에서 가장 중요한 단어 하나를 고른다면요?' }
   ];
   const EX = {
     work: ['골목의 체온', '캔버스에 유채', '90.9×72.7cm', '2026'],
     notes: '오래된 골목을 걸으며 남은 온기를 그리는 연작을 하고 있어요. 2025년 서울에서 첫 개인전을 열었어요.',
-    a: ['해 질 녘 골목 담벼락에 남은 하루의 온기를 그린 그림이에요.', '유화는 천천히 마르니까 색을 오래 섞고 겹칠 수 있어서 골라요. 따뜻한 주황과 회색을 여러 번 겹쳤어요.', '퇴근길에 본 골목이요. 해가 지는데 벽 한쪽만 주황빛으로 물들어 있었어요.', '벽에 비친 빛의 경계요. 너무 선명하면 차갑고 흐리면 온기가 사라져서 열 번 넘게 고쳤어요.', '저녁에 조명을 낮춘 거실이요. 하루를 마치고 앉는 소파 맞은편 벽이면 좋겠어요.', '오늘도 수고했다는 위로 같은 마음이요. 지나온 하루가 따뜻하게 남아 있다는 느낌을 받았으면 해요.']
+    a: ['퇴근길에 본 골목이요. 해가 지는데 벽 한쪽만 주황빛으로 물들어 있었어요.', '유화는 천천히 마르니까 색을 오래 섞고 겹칠 수 있어서 골라요. 따뜻한 주황과 회색을 여러 번 겹쳤어요.', '벽에 비친 빛의 경계요. 너무 선명하면 차갑고 흐리면 온기가 사라져서 열 번 넘게 고쳤어요.', '저녁에 조명을 낮춘 거실이요. 하루를 마치고 앉는 소파 맞은편 벽이면 좋겠어요.', '오늘도 수고했다는 위로 같은 마음이요. 지나온 하루가 따뜻하게 남아 있다는 느낌을 받았으면 해요.', '해 질 녘 골목 담벼락에 남은 하루의 온기를 그린 그림이에요.']
   };
-  const FOLLOW_MIN = 15, BRIEF_UNDER = 300; // 꼬리 질문·짧게 쓰기 기준(목표 가설, 검증 전)
-  $('qList').innerHTML = QS.map((x, i) => `<div class="q"><span class="num">질문 ${i + 1} / 6</span><p class="qt">${esc(x.q)}</p>
-    <textarea class="in" rows="2" data-a="${i}" placeholder="떠오르는 대로 짧게 적어도 괜찮아요" aria-label="질문 ${i + 1} 답변"></textarea>
-    <div class="follow" data-fw="${i}" hidden><p>조금 더 듣고 싶어요 · ${esc(x.f)}</p><textarea class="in" rows="1" data-f="${i}" aria-label="질문 ${i + 1} 추가 답변" placeholder="한 줄이면 충분해요"></textarea></div></div>`).join('');
-  const ans = (i) => document.querySelector(`[data-a="${i}"]`);
-  const fol = (i) => document.querySelector(`[data-f="${i}"]`);
-  const fw = (i) => document.querySelector(`[data-fw="${i}"]`);
-  const syncFollow = (i) => { const v = ans(i).value.trim(); fw(i).hidden = !(v.length > 0 && v.length < FOLLOW_MIN); };
-  const amount = () => QS.reduce((n, _, i) => n + len(ans(i).value) + (fw(i).hidden ? 0 : len(fol(i).value)), 0) + len($('wNotes').value);
-  const syncMore = () => { $('aMore').hidden = !(QS.some((_, i) => ans(i).value.trim()) && amount() < BRIEF_UNDER); };
-  QS.forEach((_, i) => { ans(i).addEventListener('input', () => { syncFollow(i); syncMore(); }); fol(i).addEventListener('input', syncMore); });
-  $('wNotes').addEventListener('input', syncMore);
+  const MAX_FOLLOW = 2, FOLLOW_WAIT = 9000; // 한 주제 꼬리 질문 수·AI 대기 한계(목표 가설, 검증 전)
+  // 주제별 기록: a = 첫 답, turns = 꼬리 질문과 답
+  let iv = { t: 0, depth: 0, cur: '', exMode: false, quotes: [], items: QS.map(() => ({ a: '', turns: [] })), done: false };
+  const iItem = () => iv.items[iv.t];
+  function iBars() { $('iBars').innerHTML = QS.map((_, i) => `<i class="${i < iv.t ? 'on' : i === iv.t ? 'now' : ''}"></i>`).join(''); }
+  function iThread() {
+    $('iThread').innerHTML = iv.items.slice(0, iv.t + 1).flatMap((x, i) => {
+      const out = [];
+      if (x.a) out.push([QS[i].q, x.a]);
+      x.turns.forEach((tt) => out.push([tt.q, tt.a]));
+      return out;
+    }).map(([q, a]) => `<li><p class="tq">${esc(q)}</p><p class="ta">${esc(a)}</p></li>`).join('');
+  }
+  function ask(q, label, prev) {
+    iv.cur = q; iBars(); iThread();
+    $('iTheme').textContent = label;
+    $('iPrev').hidden = !prev; if (prev) $('iPrev').innerHTML = prev;
+    $('iQuestion').textContent = q;
+    $('iAns').value = iv.depth === 0 && iv.exMode ? EX.a[iv.t] : '';
+    $('iSkip').textContent = iv.depth === 0 ? '이 질문 넘기기' : '다음 주제로';
+    $('iAsk').hidden = false; $('iThink').hidden = true; $('aErr').textContent = '';
+    $('iAns').focus({ preventScroll: true });
+    $('aChat').scrollIntoView({ block: 'start' });
+  }
+  const askBase = () => { iv.depth = 0; ask(QS[iv.t].q, QS[iv.t].t); };
+  function nextTheme() {
+    iv.t++; iv.depth = 0;
+    if (iv.t >= QS.length) finishInterview(); else askBase();
+  }
+  // 작가가 쓴 표현을 밑줄로 보여 주는 앞 답 미리보기
+  function quoteHtml(text, quote) {
+    const t = esc(text.length > 90 ? '…' + text.slice(-88) : text);
+    if (!quote) return t;
+    const qq = esc(quote);
+    return t.includes(qq) ? t.replace(qq, `<mark>${qq}</mark>`) : t;
+  }
+  async function followUp() {
+    const x = iItem(), last = x.turns.length ? x.turns[x.turns.length - 1].a : x.a;
+    const turns = [{ q: QS[iv.t].q, a: x.a }, ...x.turns].filter((tt) => tt.a);
+    $('iAsk').hidden = true; $('iThink').hidden = false;
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), FOLLOW_WAIT);
+    try {
+      const r = await post('/api/followup', { theme: QS[iv.t].t, turns, depth: iv.depth, simulate: simOn('aSim') ? 'fail' : undefined }, ctrl.signal);
+      if (!r.need) { nextTheme(); return; }
+      if (r.quote) iv.quotes.push(r.quote);
+      iv.depth++;
+      track('followup_view', { feature: 'draft', user_type: 'artist', result_source: 'ai', item_count: iv.depth, is_test: simOn('aSim') });
+      ask(r.question, `${QS[iv.t].t} · 조금 더 깊이`, quoteHtml(last, r.quote));
+    } catch {
+      // 대체: 첫 꼬리 질문만 고정 문구로, 두 번째부터는 다음 주제로
+      if (iv.depth === 0) {
+        iv.depth++;
+        track('followup_view', { feature: 'draft', user_type: 'artist', result_source: 'fallback', item_count: iv.depth, is_test: simOn('aSim') });
+        ask(QS[iv.t].f, `${QS[iv.t].t} · 조금 더 깊이`, quoteHtml(last));
+      } else nextTheme();
+    } finally { clearTimeout(timer); }
+  }
+  function sendAnswer() {
+    const v = $('iAns').value.trim();
+    if (!v) { $('aErr').textContent = '한 줄이라도 적어 주세요. 넘기려면 [' + $('iSkip').textContent + ']를 눌러 주세요.'; return; }
+    const x = iItem();
+    if (iv.depth === 0) x.a = v; else x.turns.push({ q: iv.cur, a: v });
+    iThread();
+    if (iv.depth >= MAX_FOLLOW) nextTheme(); else followUp();
+  }
+  function startInterview() {
+    $('aErr').textContent = '';
+    if (!$('wTitle').value.trim()) { $('aErr').textContent = '작품명을 입력해 주세요.'; $('wTitle').focus(); return; }
+    $('aStart').hidden = true; $('aWrap').hidden = true; $('aChat').hidden = false;
+    if (iv.done) { iv.done = false; iv.t = QS.length - 1; iv.depth = 1; ask('빠뜨린 이야기가 있다면 더 들려주세요.', '더 들려주고 싶은 이야기'); return; }
+    iv.t = 0; askBase();
+  }
+  function finishInterview() {
+    iv.done = true; iv.t = QS.length;
+    $('aChat').hidden = true; $('aWrap').hidden = false;
+    const answered = iv.items.filter((x) => x.a || x.turns.length).length;
+    const words = [...new Set(iv.quotes)].slice(0, 10);
+    $('iWords').innerHTML = (words.length >= 3 ? words : QS.filter((_, i) => iv.items[i].a || iv.items[i].turns.length).map((x) => x.t)).map((w) => `<span>${esc(w)}</span>`).join('');
+    renderEdit();
+    track('interview_complete', { feature: 'draft', user_type: 'artist', input_count: answered, item_count: iv.items.reduce((n, x) => n + x.turns.length, 0), is_test: simOn('aSim') });
+    $('aWrite').scrollIntoView({ block: 'start' });
+  }
+  // 마무리 화면: 모든 답을 다시 보고 고칠 수 있음
+  function renderEdit() {
+    $('iEditList').innerHTML = iv.items.map((x, i) => {
+      const rows = [];
+      rows.push(`<label class="f">${esc(QS[i].q)}<textarea class="in" rows="2" data-ie="${i}">${esc(x.a)}</textarea></label>`);
+      x.turns.forEach((tt, k) => rows.push(`<label class="f">${esc(tt.q)}<textarea class="in" rows="2" data-ie="${i}" data-k="${k}">${esc(tt.a)}</textarea></label>`));
+      return rows.join('');
+    }).join('');
+  }
+  $('iEditList').addEventListener('input', (e) => {
+    const ta = e.target.closest('[data-ie]'); if (!ta) return;
+    const x = iv.items[Number(ta.dataset.ie)];
+    if (ta.dataset.k === undefined) x.a = ta.value; else x.turns[Number(ta.dataset.k)].a = ta.value;
+  });
+  $('iStart').onclick = startInterview;
+  $('iMore').onclick = startInterview;
+  $('iSend').onclick = sendAnswer;
+  $('iAns').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) sendAnswer(); });
+  $('iSkip').onclick = () => {
+    track('question_skip', { feature: 'draft', user_type: 'artist', source: iv.depth === 0 ? 'base' : 'followup' });
+    if (iv.done || iv.t >= QS.length - 1 && iv.depth > 0 && iv.cur.startsWith('빠뜨린')) { finishInterview(); return; }
+    nextTheme();
+  };
   $('aEx').onclick = () => {
     ['wTitle', 'wMedium', 'wSize', 'wYear'].forEach((id, k) => { $(id).value = EX.work[k]; });
-    $('wNotes').value = EX.notes;
-    QS.forEach((_, i) => { ans(i).value = EX.a[i]; fol(i).value = ''; syncFollow(i); });
-    syncMore(); toast('예시 답변을 채웠어요');
-  };
-  $('aClear').onclick = () => {
-    ['wTitle', 'wMedium', 'wSize', 'wYear', 'wNotes'].forEach((id) => { $(id).value = ''; });
-    QS.forEach((_, i) => { ans(i).value = ''; fol(i).value = ''; syncFollow(i); });
-    syncMore();
+    $('wNotes').value = EX.notes; iv.exMode = true;
+    toast('예시 작품으로 채웠어요. [이야기 시작하기]를 눌러 보세요');
   };
 
   const aShow = (id) => { ['aWrite', 'aLoad', 'aResult', 'aFail'].forEach((x) => { $(x).hidden = x !== id; }); showDisc(id === 'aResult' ? 'artist' : null); window.scrollTo(0, 0); };
@@ -461,7 +552,7 @@
   const payload = () => ({
     work: { title: $('wTitle').value, medium: $('wMedium').value, size: $('wSize').value, year: $('wYear').value },
     notes: $('wNotes').value,
-    answers: QS.map((x, i) => ({ q: x.q, a: ans(i).value, followQ: fw(i).hidden ? '' : x.f, followA: fw(i).hidden ? '' : fol(i).value }))
+    answers: QS.map((x, i) => ({ q: x.q, a: iv.items[i].a, followQ: iv.items[i].turns.map((tt) => tt.q).join(' / '), followA: iv.items[i].turns.map((tt) => tt.a).join(' / ') }))
   });
 
   // [발표용] 오류 체험 토글: AI를 부르지 않고 실패 화면을 보여 줌. 실제 출시 배포 전 이 블록과 index.html의 토글을 삭제
@@ -473,10 +564,10 @@
     $('aErr').textContent = '';
     const p = payload();
     if (!p.work.title.trim()) { $('aErr').textContent = '작품명을 입력해 주세요.'; return; }
-    if (!p.answers.some((x) => x.a.trim())) { $('aErr').textContent = '질문에 하나 이상 답해 주세요. [예시 채우기]로 먼저 둘러볼 수도 있어요.'; return; }
+    if (!p.answers.some((x) => x.a.trim() || x.followA.trim())) { $('aErr').textContent = '질문에 하나 이상 답해 주세요. [더 이야기하기]로 이어서 답할 수 있어요.'; return; }
     const isTest = simOn('aSim');
     if (trigger === 'regenerate') track('prompt_regenerate', { feature: 'draft', user_type: 'artist', is_test: isTest });
-    else track('prompt_submit', { feature: 'draft', user_type: 'artist', input_count: p.answers.filter((x) => x.a.trim()).length, is_test: isTest });
+    else track('prompt_submit', { feature: 'draft', user_type: 'artist', input_count: p.answers.filter((x) => x.a.trim() || x.followA.trim()).length, is_test: isTest });
     const t0 = Date.now();
     $('aGo').disabled = true; aShow('aLoad');
     const stop = runSteps('aSteps', ['답변을 확인하고 있어요', 'AI가 작가님의 말로 초안을 엮고 있어요', '짧은 글·긴 글로 정리하고 있어요']);
@@ -562,7 +653,7 @@
   $('aAsk').onclick = () => toast('큐레이터 작성 요청을 보냈어요 · MVP라 실제로 저장되지는 않아요');
   $('aGo').onclick = () => makeDraft(); $('aRegen').onclick = () => makeDraft('regenerate'); $('aRetry').onclick = () => { simOff('aSim'); makeDraft(); };
   $('aCancel').onclick = () => aCtrl && aCtrl.abort();
-  document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { editing = false; aShow('aWrite'); syncMore(); }));
+  document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { editing = false; aShow('aWrite'); if (iv.done) { renderEdit(); $('iEditList').closest('details').open = true; } }));
 
   /* ---------- 고객: 취향 추천 ---------- */
   let QUIZ = [], BUDGETS = [], OWNED = [], owned = [], picked = [], sel = { mats: [], budgets: [], places: [] }, cCtrl = null;
