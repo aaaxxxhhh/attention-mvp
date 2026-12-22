@@ -11,6 +11,26 @@
   const len = (s) => [...String(s || '').trim()].length;
   const MIN_WAIT = 2400; // 대기 장면을 2~3초 보여 줌(진행 문구 3단계)
 
+  /* ---------- 측정: dataLayer 이벤트 (AI 지표 정의서·이벤트 추적 계획서 v1) ---------- */
+  // 이름·이메일·답변 원문·소개글 원문은 보내지 않음. 이벤트 이름은 영어 소문자+밑줄, 값은 매개변수로만 보냄
+  // 매개변수는 매번 전부 다시 넣어(빈 값은 undefined) 이전 이벤트 값이 남지 않게 함
+  const PARAMS = ['feature', 'user_type', 'input_count', 'result_source', 'latency_ms', 'item_count', 'text_type', 'use_type', 'was_edited', 'item_id', 'source', 'error_type', 'ecommerce'];
+  const ss = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch { /* 저장 불가 환경 */ } } };
+  if (/[?&]test=1(&|$)/.test(location.search)) ss.set('attn.test', '1'); // 내부 점검: 주소 뒤에 ?test=1을 붙이면 이 창에서는 테스트로 기록
+  function track(event, params = {}) {
+    const row = { event };
+    PARAMS.forEach((k) => { row[k] = params[k]; });
+    row.is_test = !!params.is_test || ss.get('attn.test') === '1';
+    (window.dataLayer = window.dataLayer || []).push(row);
+  }
+  // 같은 창(세션)에서 AI 화면 노출은 기능별 1회만 기록(새로고침 포함)
+  function trackView(feature) {
+    const key = 'attn.viewed.' + feature;
+    if (ss.get(key)) return;
+    ss.set(key, '1');
+    track('ai_feature_view', { feature, user_type: feature === 'draft' ? 'artist' : 'customer' });
+  }
+
   /* ---------- 공통: 라우팅·알림·면책 ---------- */
   const DISC = {
     artist: 'AI 초안은 작가님 답변만으로 만들었어요. 게시 전 작가님 확인과 큐레이터 검토를 거쳐 고객에게 소개돼요. 수상·전시 이력처럼 작가님이 말하지 않은 사실은 넣지 않아요.',
@@ -27,10 +47,12 @@
   }
   function route() {
     const v = (location.hash.replace('#/', '') || 'home').split('?')[0];
-    let view = ['home', 'artist', 'taste', 'login', 'my'].includes(v) ? v : 'home';
+    let view = ['home', 'artist', 'taste', 'login', 'my', 'privacy'].includes(v) ? v : 'home';
     if (view === 'my' && !auth.on) { location.replace('#/login'); return; }
     if (view === 'login' && auth.on) { location.replace('#/my'); return; }
     if (view === 'my') renderMy();
+    if (view === 'artist') trackView('draft');
+    if (view === 'taste') trackView('recommend');
     document.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== view; });
     document.querySelectorAll('[data-nav]').forEach((a) => { if (a.dataset.nav === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     showDisc(view === 'artist' && !$('aResult').hidden ? 'artist' : view === 'taste' && !$('cResult').hidden ? 'taste' : null);
@@ -39,6 +61,10 @@
   }
   let restoreY = null;
   window.addEventListener('hashchange', route);
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-to]'); if (!t) return;
+    e.preventDefault(); const el = $(t.dataset.to); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 
   async function post(url, body, signal) {
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
@@ -81,13 +107,20 @@
     document.querySelectorAll(only ? `[data-ear="${CSS.escape(only)}"]` : '[data-ear]').forEach((x) => {
       const on = isOn(x.dataset.ear);
       x.setAttribute('aria-pressed', String(on)); x.setAttribute('aria-label', `${x.dataset.name} ${on ? '관심 작품에서 빼기' : '관심 작품에 담기'}`);
-      const t = x.querySelector('.st'); if (t) t.textContent = on ? '관심 작품에서 빼기' : '관심 작품에 담기';
     });
   }
   function syncNav() {
     $('navLogin').hidden = auth.on; $('navMy').hidden = !auth.on;
     const n = [...saved].filter((k) => ITEMS[k]).length;
     $('navCnt').textContent = n ? String(n) : '';
+  }
+  // 마이 어텐션 담기(add_to_wishlist): 켜질 때만 기록. 빼기·로그인 전 클릭은 기록하지 않음
+  // GA4 전자상거래 권장 형식: 이전 ecommerce를 비운 뒤 items·value·currency를 함께 보냄(이번에 담은 1점 기준)
+  const won = (price) => { const n = parseFloat(String(price || '').replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? Math.round(n * 10000) : 0; }; // '220만 원' → 2200000
+  function trackSave(k) {
+    const w = ITEMS[k] || {}, source = k[0] === 'r' ? 'recommend' : 'home', value = won(w.price);
+    (window.dataLayer = window.dataLayer || []).push({ ecommerce: null });
+    track('add_to_wishlist', { item_id: k, source, ecommerce: { currency: 'KRW', value, items: [{ item_id: k, item_name: w.title || k, item_brand: w.artist, item_list_id: source, price: value, quantity: 1 }] } });
   }
   function goLogin() { loginBack = location.hash || '#/'; loginY = window.scrollY; location.hash = '#/login'; }
   document.addEventListener('click', (e) => {
@@ -104,13 +137,14 @@
     const on = !saved.has(k);
     on ? saved.add(k) : saved.delete(k);
     persist(); syncEars(k); syncNav();
+    if (on) trackSave(k);
     toast(on ? '관심 작품에 담았어요 <a href="#/my">관심 작품 보기</a>' : '관심 작품에서 뺐어요', 3200);
     if (!$('v-my').hidden) renderMy();
   });
   $('navLogin').addEventListener('click', (e) => { e.preventDefault(); goLogin(); });
   $('loginGo').onclick = () => {
     auth.on = true;
-    const added = pendingKey && !saved.has(pendingKey); if (added) saved.add(pendingKey);
+    const added = pendingKey && !saved.has(pendingKey); if (added) { saved.add(pendingKey); trackSave(pendingKey); }
     pendingKey = null; persist(); syncEars(); syncNav();
     const back = loginBack && loginBack !== '#/login' ? loginBack : '#/';
     restoreY = loginY; location.hash = back;
@@ -157,9 +191,8 @@
     const cur = () => (pinned ?? hover);
     const cancel = () => { clearTimeout(timer); timer = null; };
     const label = (w) => `${esc(w.title)} · ${esc(w.artist)} 크게 보기`;
-    const saveBtn = (w) => { const on = saved.has(w.key); return `<button type="button" class="txt savebtn" data-ear="${w.key}" data-name="${esc(w.title)}" aria-pressed="${on}" aria-label="${esc(w.title)} ${on ? '관심 작품에서 빼기' : '관심 작품에 담기'}"><span class="mini" aria-hidden="true"></span><span class="st">${on ? '관심 작품에서 빼기' : '관심 작품에 담기'}</span></button>`; };
     const infoHtml = (a) => `<div style="min-width:0"><div class="row" style="margin:0 0 10px;gap:6px">${mode === 'cur' ? '<span class="badge key">큐레이터 선정</span>' : ''}${a.hm ? '<span class="badge line">Human Made</span>' : ''}</div><p class="big">${esc(a.title)} · ${esc(a.artist)}</p><p class="p">${esc(a.medium)} · ${esc(a.size)}</p></div>`
-      + `<div class="row" style="margin:0;gap:12px 20px"><p class="big">${esc(a.price)}</p>${saveBtn(a)}<a class="pill" href="#/taste">비슷한 작품 추천받기</a></div>`;
+      + `<div class="row" style="margin:0;gap:12px 20px"><p class="big">${esc(a.price)}</p><a class="pill" href="#/taste">비슷한 작품 추천받기</a></div>`;
     function drawGrid() {
       isStrip = false; closeBtn.hidden = true;
       body.innerHTML = `<div class="${mode === 'cur' ? 'thumbs' : 'cards'}">` + getItems().map((w, i) => `<div class="cardw"><button type="button" class="thumb" data-i="${i}" aria-label="${label(w)}">${art(w, 'img')}${mode === 'cur' ? `<p class="mono" style="margin:8px 0 0">${esc(w.title)} · ${esc(w.artist)}</p>` : `<p class="t">${esc(w.title)} · ${esc(w.artist)}</p><p class="p">${esc(w.price)}</p>`}</button>${earHtml(w.key, w.title)}</div>`).join('') + '</div>';
@@ -271,11 +304,15 @@
   const simOff = (id) => { if ($(id)) $(id).setAttribute('aria-pressed', 'false'); };
   ['aSim', 'cSim'].forEach((id) => { if (!$(id)) return; $(id).onclick = () => { const on = !simOn(id); $(id).setAttribute('aria-pressed', String(on)); toast(on ? '오류 체험을 켰어요. AI가 실패했을 때 화면을 보여 드려요' : '오류 체험을 껐어요'); }; });
 
-  async function makeDraft() {
+  async function makeDraft(trigger = 'submit') {
     $('aErr').textContent = '';
     const p = payload();
     if (!p.work.title.trim()) { $('aErr').textContent = '작품명을 입력해 주세요.'; return; }
     if (!p.answers.some((x) => x.a.trim())) { $('aErr').textContent = '질문에 하나 이상 답해 주세요. [예시 채우기]로 먼저 둘러볼 수도 있어요.'; return; }
+    const isTest = simOn('aSim');
+    if (trigger === 'regenerate') track('prompt_regenerate', { feature: 'draft', user_type: 'artist', is_test: isTest });
+    else track('prompt_submit', { feature: 'draft', user_type: 'artist', input_count: p.answers.filter((x) => x.a.trim()).length, is_test: isTest });
+    const t0 = Date.now();
     $('aGo').disabled = true; aShow('aLoad');
     const stop = runSteps('aSteps', ['답변을 확인하고 있어요', 'AI가 작가님의 말로 초안을 엮고 있어요', '짧은 글·긴 글로 정리하고 있어요']);
     $('aCancel').hidden = true; const tc = setTimeout(() => { $('aCancel').hidden = false; }, 2000);
@@ -283,9 +320,12 @@
     try {
       const [d] = await Promise.all([post('/api/draft', { ...p, simulate: simOn('aSim') ? 'fail' : undefined }, aCtrl.signal), wait(MIN_WAIT)]);
       stop(); draft = d; draft.edited = { short: d.short, long: d.long }; kind = d.fallback ? 'long' : 'short'; editing = false;
+      draft.source = d.fallback ? 'fallback' : 'ai'; draft.test = isTest;
+      track('response_complete', { feature: 'draft', user_type: 'artist', result_source: draft.source, latency_ms: Date.now() - t0, is_test: isTest });
       d.fallback ? renderFail(d) : renderDraft();
     } catch (e) {
       stop();
+      track('response_error', { feature: 'draft', user_type: 'artist', error_type: e.name === 'AbortError' ? 'cancel' : e.code === 'too_many' ? 'rate_limit' : 'server', is_test: isTest });
       if (e.name === 'AbortError') { aShow('aWrite'); return; }
       draft = null; renderFail(null, e);
     } finally { clearTimeout(tc); $('aGo').disabled = false; }
@@ -332,21 +372,30 @@
     $('aFailMeta').innerHTML = d ? metaHtml(d.meta, [['결과', '대체 처리(답변 모음)']]) : '';
   }
   document.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => { if (editing) draft.edited[kind] = $('draftEdit').value; kind = b.dataset.kind; renderDraft(); }));
-  $('aEdit').onclick = () => { if (editing) { draft.edited[kind] = $('draftEdit').value; toast('고친 내용을 저장했어요'); } editing = !editing; renderDraft(); if (editing) $('draftEdit').focus(); };
+  // 직접 고친 내용 저장: 바뀐 내용이 있을 때만 response_edit 기록
+  function saveEdit() {
+    const v = $('draftEdit').value, changed = v !== draft.edited[kind];
+    draft.edited[kind] = v;
+    if (changed) track('response_edit', { feature: 'draft', user_type: 'artist', text_type: kind, result_source: draft.source, is_test: draft.test });
+  }
+  const wasEdited = () => draft.edited.short !== (draft.short || '') || draft.edited.long !== (draft.long || '');
+  const trackUse = (use) => track('ai_result_use', { feature: 'draft', user_type: 'artist', use_type: use, result_source: draft.source, was_edited: wasEdited(), is_test: draft.test });
+  $('aEdit').onclick = () => { if (editing) { saveEdit(); toast('고친 내용을 저장했어요'); } editing = !editing; renderDraft(); if (editing) $('draftEdit').focus(); };
   $('aCopy').onclick = async () => {
     const text = editing ? $('draftEdit').value : draft.edited[kind];
-    try { await navigator.clipboard.writeText(text); toast('소개글을 복사했어요'); }
+    try { await navigator.clipboard.writeText(text); toast('소개글을 복사했어요'); trackUse('copy'); }
     catch {
       // 클립보드 권한이 없는 브라우저용 대체 복사
       const t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
       document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove();
       toast(ok ? '소개글을 복사했어요' : '복사하지 못했어요. 글을 길게 눌러 복사해 주세요');
+      if (ok) trackUse('copy');
     }
   };
-  $('aSubmit').onclick = () => { if (editing) { draft.edited[kind] = $('draftEdit').value; editing = false; renderDraft(); } toast('게시 요청을 보냈어요 · MVP라 실제로 저장되지는 않아요'); };
-  $('aSelf').onclick = () => { draft = { short: '', long: [...$('aPile').querySelectorAll('li')].map((li) => li.textContent).join('\n\n'), used_words: [], points: [], badge: '직접 작성', meta: null }; draft.edited = { short: '', long: draft.long }; kind = 'long'; editing = true; renderDraft(); $('aMeta').innerHTML = ''; };
+  $('aSubmit').onclick = () => { if (editing) { saveEdit(); editing = false; renderDraft(); } trackUse('submit'); toast('게시 요청을 보냈어요 · MVP라 실제로 저장되지는 않아요'); };
+  $('aSelf').onclick = () => { draft = { short: '', long: [...$('aPile').querySelectorAll('li')].map((li) => li.textContent).join('\n\n'), used_words: [], points: [], badge: '직접 작성', meta: null, source: 'fallback', test: draft ? draft.test : false }; draft.edited = { short: '', long: draft.long }; kind = 'long'; editing = true; renderDraft(); $('aMeta').innerHTML = ''; };
   $('aAsk').onclick = () => toast('큐레이터 작성 요청을 보냈어요 · MVP라 실제로 저장되지는 않아요');
-  $('aGo').onclick = makeDraft; $('aRegen').onclick = makeDraft; $('aRetry').onclick = () => { simOff('aSim'); makeDraft(); };
+  $('aGo').onclick = () => makeDraft(); $('aRegen').onclick = () => makeDraft('regenerate'); $('aRetry').onclick = () => { simOff('aSim'); makeDraft(); };
   $('aCancel').onclick = () => aCtrl && aCtrl.abort();
   document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { editing = false; aShow('aWrite'); syncMore(); }));
 
@@ -375,8 +424,12 @@
 
   const cardHtml = (c, pre) => { ITEMS[pre + c.id] = { title: c.title, artist: c.artist, price: Number(c.price).toLocaleString('ko-KR') + '만 원', medium: c.medium, ar: c.ar, color: c.color, img: c.img }; return cardHtml0(c, pre); };
   const cardHtml0 = (c, pre) => `<div class="cardw"><div class="card">${art(c, 'img', c.title + ' · ' + c.artist)}<span class="badge key" style="margin-top:10px">큐레이터 선정</span><p class="t">${esc(c.title)} · ${esc(c.artist)}</p><p class="p">${esc(c.medium)} · ${Number(c.price).toLocaleString('ko-KR')}만 원</p><p class="r">${esc(c.reason)}</p></div>${earHtml(pre + c.id, c.title)}</div>`;
-  async function recommend(force) {
+  async function recommend(force, trigger = 'submit') {
     $('cErr').textContent = '';
+    const isTest = force !== 'real' && simOn('cSim');
+    if (trigger === 'regenerate') track('prompt_regenerate', { feature: 'recommend', user_type: 'customer', is_test: isTest });
+    else track('prompt_submit', { feature: 'recommend', user_type: 'customer', input_count: picked.length, is_test: isTest });
+    const t0 = Date.now();
     $('cGo').disabled = true; cShow('cLoad');
     const stop = runSteps('cSteps', ['고르신 작품을 확인하고 있어요', '비슷한 결의 작품을 찾고 있어요', '추천 이유를 정리하고 있어요']);
     $('cCancel').hidden = true; const tc = setTimeout(() => { $('cCancel').hidden = false; }, 2000);
@@ -385,6 +438,7 @@
       const [d] = await Promise.all([post('/api/recommend', { picked, owned, ...sel, simulate: force !== 'real' && simOn('cSim') ? 'fail' : undefined }, cCtrl.signal), wait(MIN_WAIT)]);
       stop();
       const items = d.items || [], alt = d.alt && (d.alt.items || []).length ? d.alt : null;
+      track('response_complete', { feature: 'recommend', user_type: 'customer', result_source: d.fallback ? 'fallback' : 'ai', latency_ms: Date.now() - t0, item_count: items.length + (alt ? alt.items.length : 0), is_test: isTest });
       cShow('cResult');
       $('cBadge').textContent = d.badge || '추천 결과';
       $('cSummary').textContent = d.empty ? '조건을 조금 넓혀 볼까요?' : (d.summary || '고르신 작품의 공통점을 찾았어요');
@@ -403,11 +457,12 @@
       ]);
     } catch (e) {
       stop();
+      track('response_error', { feature: 'recommend', user_type: 'customer', error_type: e.name === 'AbortError' ? 'cancel' : e.code === 'too_many' ? 'rate_limit' : 'server', is_test: isTest });
       if (e.name === 'AbortError') { cShow('cQuiz'); return; }
       cShow('cErrBox');
     } finally { clearTimeout(tc); renderQuiz(); }
   }
-  $('cGo').onclick = () => recommend(); $('cAgain').onclick = () => recommend(); $('cRetry').onclick = () => recommend();
+  $('cGo').onclick = () => recommend(); $('cAgain').onclick = () => recommend(undefined, 'regenerate'); $('cRetry').onclick = () => recommend();
   $('cRetry2').onclick = () => { simOff('cSim'); recommend('real'); };
   $('cCancel').onclick = () => cCtrl && cCtrl.abort();
   document.querySelectorAll('[data-requiz]').forEach((b) => b.addEventListener('click', () => cShow('cQuiz')));
