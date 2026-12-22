@@ -14,7 +14,7 @@
   /* ---------- 측정: dataLayer 이벤트 (AI 지표 정의서·이벤트 추적 계획서 v1) ---------- */
   // 이름·이메일·답변 원문·소개글 원문은 보내지 않음. 이벤트 이름은 영어 소문자+밑줄, 값은 매개변수로만 보냄
   // 매개변수는 매번 전부 다시 넣어(빈 값은 undefined) 이전 이벤트 값이 남지 않게 함
-  const PARAMS = ['feature', 'user_type', 'input_count', 'result_source', 'latency_ms', 'item_count', 'text_type', 'use_type', 'was_edited', 'item_id', 'source', 'error_type', 'preset', 'duration_sec', 'ecommerce'];
+  const PARAMS = ['feature', 'user_type', 'input_count', 'result_source', 'latency_ms', 'item_count', 'text_type', 'use_type', 'was_edited', 'item_id', 'source', 'error_type', 'preset', 'duration_sec', 'display_mode', 'orientation', 'ecommerce'];
   const ss = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch { /* 저장 불가 환경 */ } } };
   if (/[?&]test=1(&|$)/.test(location.search)) ss.set('attn.test', '1'); // 내부 점검: 주소 뒤에 ?test=1을 붙이면 이 창에서는 테스트로 기록
   function track(event, params = {}) {
@@ -232,7 +232,6 @@
     $('onArt').innerHTML = framed(w, p, p.id === 'only' ? '90vh' : '68vh', p.id === 'only' ? '94vw' : '72vw', fs);
     v.hidden = false; v.focus({ preventScroll: true });
     document.body.classList.add('on-lock');
-    if (v.requestFullscreen) v.requestFullscreen().catch(() => { /* 전체 화면을 막은 기기는 화면 덮개로만 보여 줌 */ });
     const n = local.get('attn.onHint', 0);
     clearTimeout(hintT); $('onHint').hidden = n >= 3;
     if (n < 3) {
@@ -241,7 +240,11 @@
       hintT = setTimeout(() => { $('onHint').hidden = true; }, 3000);
     }
     onState = { k, preset: p.id, t: Date.now() };
-    track('my_attention_on', { item_id: k, preset: p.id, source: location.hash.startsWith('#/custom') ? 'custom' : 'my_attention' });
+    // 화면이 실제로 뜬 뒤 1건: 전체 화면(fullscreen) 또는 전체 화면을 막은 기기의 화면 덮개(in_app)
+    const src = location.hash.startsWith('#/custom') ? 'custom' : 'my_attention';
+    const fire = (mode) => track('my_attention_on', { item_id: k, preset: p.id, source: src, display_mode: mode, orientation: innerWidth >= innerHeight ? 'landscape' : 'portrait' });
+    if (v.requestFullscreen) v.requestFullscreen().then(() => fire('fullscreen'), () => fire('in_app'));
+    else fire('in_app');
   }
   function hideOn() {
     if (!onState) return;
