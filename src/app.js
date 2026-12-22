@@ -166,10 +166,10 @@
   $('logout').onclick = () => { auth.on = false; persist(); syncEars(); syncNav(); location.hash = '#/'; toast('로그아웃했어요'); };
   /* ---------- 마이 어텐션: 보관함 · 액자 커스텀 · ON(전체 화면) ---------- */
   // 액자 커스텀: 액자·매트·매트 종이·벽 색을 각각 고름. 하나를 고르면 그 항목만 바뀜
-  // 액자 두께·매트 여백은 보관함 카드 기준(px). 매트 종이는 매트에만 적용(작품 이미지는 그대로)
+  // 액자 폭·매트 여백은 작품 높이에 대한 비율(실제 액자처럼 작품이 커지면 함께 커짐). 매트 종이는 매트에만 적용(작품 이미지는 그대로)
   const OPT = {
-    frame: { label: '액자', list: [['none', '없음', 0, 'transparent'], ['blackmetal', '블랙 메탈', 6, '#151515'], ['silvermetal', '실버 메탈', 6, '#B9BCC0'], ['whitewood', '화이트 우드', 10, '#F4F3F0'], ['oak', '오크', 14, '#B88A5A'], ['walnut', '월넛', 14, '#5C3D2E'], ['gold', '클래식 골드', 16, '#B8974E']] },
-    mat: { label: '매트', hint: '작품과 액자 사이 여백', list: [['none', '없음', 0], ['narrow', '좁게', 12], ['normal', '보통', 22], ['wide', '넓게', 30]] },
+    frame: { label: '액자', list: [['none', '없음', 0, 'transparent', ''], ['blackmetal', '블랙 메탈', 0.025, '#1C1C1C', 'metal'], ['silvermetal', '실버 메탈', 0.025, '#A9ADB2', 'metal'], ['whitewood', '화이트 우드', 0.05, '#EDEBE6', 'paint'], ['oak', '오크', 0.065, '#B88A5A', 'wood'], ['walnut', '월넛', 0.065, '#5C3D2E', 'wood'], ['gold', '클래식 골드', 0.09, '#B8974E', 'leaf']] },
+    mat: { label: '매트', hint: '작품과 액자 사이 여백', list: [['none', '없음', 0], ['narrow', '좁게', 0.07], ['normal', '보통', 0.12], ['wide', '넓게', 0.18]] },
     paper: { label: '종이 질감', hint: '매트 종이', list: [['matte', '무광 화이트지', '#FFFFFF'], ['cotton', '코튼지', '#F7F3EA'], ['hanji', '한지', '#EFE6D6'], ['linen', '리넨 캔버스', '#F4EEDF']] },
     wall: { label: '벽 색', list: [['white', '화이트', '#F4F3F0'], ['ivory', '아이보리', '#EFEDE8'], ['greige', '그레이지', '#DCDAD5'], ['sage', '세이지 그린', '#C9D1C0'], ['dark', '다크', '#2F3B34']] }
   };
@@ -187,14 +187,24 @@
   const frameLabel = (c) => c.frame === 'none' ? '액자 없음' : opt('frame', c.frame)[1];
   const ratio = (ar) => { const [a, b] = String(ar || '4 / 5').split('/').map(Number); return a && b ? a / b : 0.8; };
   // 액자에 넣은 작품. h = 작품 높이 기준(CSS 길이), maxW = 작품 가로 한계, s = 액자·매트 배율
-  function scene(w, c, h, maxW, s) {
-    const fr = opt('frame', c.frame), mt = opt('mat', c.mat), pp = opt('paper', c.paper);
-    const r = ratio(w.ar), artStyle = `width:min(calc(${h} * ${r.toFixed(3)}), ${maxW});aspect-ratio:${w.ar}`;
-    const pic = w.img ? `<img src="${esc(w.img)}" alt="${esc(w.title)}" style="${artStyle};object-fit:cover;display:block">`
+  // 액자: 네 변을 45도로 이어 붙이고(재질별 결·빛 방향 음영), 매트에 액자 그림자를 드리움
+  function frameBox(fr, fw, inner, shadow) {
+    if (!fw) return `<div class="frame" style="box-shadow:${shadow}">${inner}</div>`;
+    return `<div class="frame framed" data-mat="${fr[4]}" style="--fw:${fw};--base:${fr[3]};box-shadow:${shadow}"><i class="fs t"></i><i class="fs r"></i><i class="fs b"></i><i class="fs l"></i>${inner}</div>`;
+  }
+  function picOf(w, artStyle) {
+    return w.img ? `<img src="${esc(w.img)}" alt="${esc(w.title)}" style="${artStyle};object-fit:cover;display:block">`
       : `<div role="img" aria-label="${esc(w.title)}" style="${artStyle};background:${w.color}"></div>`;
-    const shadow = fr[2] ? '0 14px 32px rgba(0,0,0,.24)' : '0 10px 24px rgba(0,0,0,.16)';
-    const matAttr = mt[2] ? ` data-paper="${pp[0]}"` : '';
-    return `<div class="frame"${matAttr} style="border:${Math.round(fr[2] * s)}px solid ${fr[3]};background-color:${mt[2] ? pp[2] : 'transparent'};padding:${Math.round(mt[2] * s)}px;box-shadow:${shadow}"><div class="surface">${pic}</div></div>`;
+  }
+  // H·W = 액자까지 포함한 전체가 들어갈 높이·가로(CSS 길이). 액자·매트 비율만큼 작품을 줄여 전체가 넘치지 않게 함
+  function scene(w, c, H, W, s) {
+    const fr = opt('frame', c.frame), mt = opt('mat', c.mat), pp = opt('paper', c.paper);
+    const k = (1 + 2 * (fr[2] + mt[2])).toFixed(3), h = `calc(${H} / ${k})`, maxW = `calc(${W} - ${H} * ${(2 * (fr[2] + mt[2])).toFixed(3)} / ${k})`;
+    const r = ratio(w.ar), artStyle = `width:min(calc(${h} * ${r.toFixed(3)}), ${maxW});aspect-ratio:${w.ar}`;
+    const fw = fr[2] ? `calc(${h} * ${fr[2]})` : 0, pad = mt[2] ? `calc(${h} * ${mt[2]})` : 0;
+    const inner = `<div class="mat${pad ? '' : ' nomat'}"${pad ? ` data-paper="${pp[0]}"` : ''} style="padding:${pad || 0};background-color:${pad ? pp[2] : 'transparent'}"><div class="surface">${picOf(w, artStyle)}</div></div>`;
+    const shadow = fw ? `0 ${Math.round(16 * s)}px ${Math.round(34 * s)}px rgba(0,0,0,.26), 0 2px 4px rgba(0,0,0,.18)` : '0 10px 24px rgba(0,0,0,.16)';
+    return frameBox(fr, fw, inner, shadow);
   }
   const wallOf = (c) => opt('wall', c.wall)[2];
   const savedList = () => [...saved].map((k) => ITEMS[k] && { k, ...ITEMS[k] }).filter(Boolean);
@@ -204,7 +214,7 @@
     $('attnEmpty').hidden = list.length > 0;
     $('attnCards').innerHTML = list.map((w) => {
       const c = cfgOf(w.k);
-      return `<article class="acard"><div class="aprev" style="background:${wallOf(c)}">${scene(w, c, '170px', '170px', 0.6)}${earHtml(w.k, w.title)}</div>`
+      return `<article class="acard"><div class="aprev" style="background:${wallOf(c)}">${scene(w, c, '236px', '210px', 0.6)}${earHtml(w.k, w.title)}</div>`
         + `<div class="ainfo"><div class="ahead"><div><p class="t">${esc(w.title)}</p><p class="p">${esc(w.artist)}</p></div><span class="pchip">${esc(frameLabel(c))}</span></div>`
         + `<div class="abtns"><a class="pill sm" href="#/custom?k=${encodeURIComponent(w.k)}">액자 커스텀</a><button type="button" class="pill sm pill-on" data-on="${esc(w.k)}">마이 어텐션 ON</button></div>`
         + `<button type="button" class="pill sm soon" disabled><b>프린트 주문하기</b><span>판매 오픈 후 제공</span></button></div></article>`;
@@ -220,9 +230,9 @@
     const w = { k: curK, ...ITEMS[curK] }, c = cfgOf(curK), noMat = c.mat === 'none';
     $('cName').textContent = `${w.title} · ${w.artist}`;
     $('cStage').style.background = wallOf(c);
-    $('cStage').innerHTML = scene(w, c, 'min(46vh, 420px)', 'min(52vw, 520px)', 1);
+    $('cStage').innerHTML = scene(w, c, 'min(56vh, 520px)', 'min(52vw, 560px)', 1);
     // 위쪽 큰 버튼: 액자만 고름(벽 색·매트는 그대로)
-    $('cPresets').innerHTML = OPT.frame.list.map((o) => `<button type="button" role="radio" aria-checked="${c.frame === o[0]}" data-opt="frame" data-val="${o[0]}"><span class="sw" style="background:${wallOf(c)}"><i style="border:${o[2] ? Math.max(3, Math.round(o[2] / 3)) : 0}px solid ${o[3]}"></i></span>${esc(o[1])}</button>`).join('');
+    $('cPresets').innerHTML = OPT.frame.list.map((o) => `<button type="button" role="radio" aria-checked="${c.frame === o[0]}" data-opt="frame" data-val="${o[0]}"><span class="sw" style="background:${wallOf(c)}">${frameBox(o, o[2] ? `calc(34px * ${Math.max(o[2], 0.06) * 1.4})` : 0, `<div class="mat nomat"><div class="surface">${picOf(w, 'width:26px;height:34px')}</div></div>`, '0 2px 5px rgba(0,0,0,.25)')}</span>${esc(o[1])}</button>`).join('');
     $('cDetail').innerHTML = KEYS.filter((key) => key !== 'frame').map((key) => {
       const off = key === 'paper' && noMat;
       return `<div class="drow${off ? ' off' : ''}" role="radiogroup" aria-label="${OPT[key].label}"><dt>${OPT[key].label}${OPT[key].hint ? `<small>${off ? '매트를 고르면 바꿀 수 있어요' : OPT[key].hint}</small>` : ''}</dt><dd>`
@@ -246,7 +256,7 @@
     const w = { k, ...ITEMS[k] }, c = cfgOf(k), pid = c.frame, v = $('onView');
     v.style.background = wallOf(c);
     const fs = Math.min(1.5, Math.max(0.6, Math.min(innerWidth, innerHeight) / 600)); // 작은 화면은 액자·매트를 얇게
-    $('onArt').innerHTML = scene(w, c, '72vh', '76vw', fs);
+    $('onArt').innerHTML = scene(w, c, '86vh', '88vw', fs);
     v.hidden = false; v.focus({ preventScroll: true });
     document.body.classList.add('on-lock');
     const n = local.get('attn.onHint', 0);

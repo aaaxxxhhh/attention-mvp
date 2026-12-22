@@ -245,7 +245,36 @@ footer .flink { color: inherit; text-decoration: underline; }
 .abtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .abtns .pill { width: 100%; }
 .scene { display: flex; flex-direction: column; align-items: center; }
-.frame { flex: none; background-image: var(--tx, none); }
+.frame { flex: none; position: relative; }
+.framed { padding: var(--fw); }
+.mat { position: relative; background-image: var(--tx, none); }
+.framed .mat { box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .38), inset 0 0 0 1px rgba(0, 0, 0, .10), inset 0 calc(var(--fw) * .25) calc(var(--fw) * .5) rgba(0, 0, 0, .28); }
+.framed::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18), inset 0 0 0 calc(var(--fw) * .5) rgba(0, 0, 0, .0); }
+.mat:not(.nomat) .surface { box-shadow: 0 0 0 2px #FBFAF6, 0 0 0 3px rgba(0, 0, 0, .10); }
+.framed .nomat .surface::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 calc(var(--fw) * .2) calc(var(--fw) * .4) rgba(0, 0, 0, .30); }
+/* 액자 네 변: 45도 이음 + 빛은 왼쪽 위에서(위·왼쪽 밝게, 아래·오른쪽 어둡게) */
+.fs { position: absolute; display: block; background: var(--shade), var(--grain), var(--base); }
+.fs.t { top: 0; left: 0; right: 0; height: var(--fw); clip-path: polygon(0 0, 100% 0, calc(100% - var(--fw)) 100%, var(--fw) 100%); --grain: var(--gh); --shade: linear-gradient(180deg, rgba(0, 0, 0, .10), rgba(255, 255, 255, .42) 14%, rgba(255, 255, 255, .10) 40%, rgba(0, 0, 0, .08) 70%, rgba(0, 0, 0, .45)); }
+.fs.b { bottom: 0; left: 0; right: 0; height: var(--fw); clip-path: polygon(var(--fw) 0, calc(100% - var(--fw)) 0, 100% 100%, 0 100%); --grain: var(--gh); --shade: linear-gradient(0deg, rgba(0, 0, 0, .40), rgba(0, 0, 0, .14) 18%, rgba(0, 0, 0, .20) 45%, rgba(0, 0, 0, .10) 75%, rgba(255, 255, 255, .16)); }
+.fs.l { top: 0; bottom: 0; left: 0; width: var(--fw); clip-path: polygon(0 0, 100% var(--fw), 100% calc(100% - var(--fw)), 0 100%); --grain: var(--gv); --shade: linear-gradient(90deg, rgba(0, 0, 0, .08), rgba(255, 255, 255, .30) 14%, rgba(255, 255, 255, .06) 40%, rgba(0, 0, 0, .10) 70%, rgba(0, 0, 0, .42)); }
+.fs.r { top: 0; bottom: 0; right: 0; width: var(--fw); clip-path: polygon(0 var(--fw), 100% 0, 100% 100%, 0 calc(100% - var(--fw))); --grain: var(--gv); --shade: linear-gradient(270deg, rgba(0, 0, 0, .44), rgba(0, 0, 0, .16) 18%, rgba(0, 0, 0, .22) 45%, rgba(0, 0, 0, .10) 75%, rgba(255, 255, 255, .12)); }
+.framed { --gh: linear-gradient(transparent, transparent); --gv: linear-gradient(transparent, transparent); }
+[data-mat="wood"] {
+  --gh: repeating-linear-gradient(0deg, rgba(0, 0, 0, .10) 0 1px, transparent 1px 3px), repeating-linear-gradient(0deg, rgba(255, 255, 255, .07) 0 2px, transparent 2px 7px), repeating-linear-gradient(2deg, rgba(0, 0, 0, .07) 0 1px, transparent 1px 13px);
+  --gv: repeating-linear-gradient(90deg, rgba(0, 0, 0, .10) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(255, 255, 255, .07) 0 2px, transparent 2px 7px), repeating-linear-gradient(88deg, rgba(0, 0, 0, .07) 0 1px, transparent 1px 13px);
+}
+[data-mat="paint"] {
+  --gh: repeating-linear-gradient(0deg, rgba(0, 0, 0, .025) 0 1px, transparent 1px 5px);
+  --gv: repeating-linear-gradient(90deg, rgba(0, 0, 0, .025) 0 1px, transparent 1px 5px);
+}
+[data-mat="metal"] {
+  --gh: repeating-linear-gradient(0deg, rgba(255, 255, 255, .10) 0 1px, transparent 1px 2px), linear-gradient(180deg, rgba(255, 255, 255, .25), transparent 30%, rgba(255, 255, 255, .12) 60%, transparent);
+  --gv: repeating-linear-gradient(90deg, rgba(255, 255, 255, .10) 0 1px, transparent 1px 2px), linear-gradient(90deg, rgba(255, 255, 255, .25), transparent 30%, rgba(255, 255, 255, .12) 60%, transparent);
+}
+[data-mat="leaf"] {
+  --gh: linear-gradient(180deg, #7E6224, #E8CC78 22%, #B8974E 40%, #F2DC92 58%, #9C7A35 80%, #6E5420), repeating-linear-gradient(90deg, rgba(255, 245, 200, .10) 0 3px, transparent 3px 17px);
+  --gv: linear-gradient(90deg, #7E6224, #E8CC78 22%, #B8974E 40%, #F2DC92 58%, #9C7A35 80%, #6E5420), repeating-linear-gradient(0deg, rgba(255, 245, 200, .10) 0 3px, transparent 3px 17px);
+}
 .surface { position: relative; line-height: 0; }
 [data-paper="cotton"] { --tx: repeating-radial-gradient(circle at 0 0, rgba(120, 100, 70, .07) 0 1px, transparent 1px 3px); }
 [data-paper="hanji"] { --tx: repeating-linear-gradient(115deg, rgba(110, 90, 60, .10) 0 1px, transparent 1px 7px), repeating-linear-gradient(25deg, rgba(110, 90, 60, .07) 0 1px, transparent 1px 11px); }
@@ -266,8 +295,8 @@ footer .flink { color: inherit; text-decoration: underline; }
 .ochip:disabled:hover { border-color: #E0DCD3; }
 .presets button { border: 1px solid #E4E0D8; background: #fff; border-radius: 12px; padding: 8px 4px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; font: inherit; font-size: 12px; font-weight: 500; color: #2A2A2A; cursor: pointer; white-space: nowrap; }
 .presets button[aria-checked="true"] { border: 2px solid var(--ink); background: #FAF8F4; }
-.presets .sw { width: 56px; height: 56px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
-.presets .sw i { box-sizing: border-box; width: 24px; height: 32px; background: #2E4A3F; }
+.presets .sw { width: 64px; height: 64px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+.presets .sw { overflow: hidden; }
 .cdetail summary { min-height: 44px; display: flex; align-items: center; padding: 0 16px; background: #F6F4EF; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
 .cdetail dl { margin: 14px 0 0; display: grid; gap: 14px; }
 .drow dt { font-size: 13px; font-weight: 700; color: #4A4A4A; margin-bottom: 6px; }
