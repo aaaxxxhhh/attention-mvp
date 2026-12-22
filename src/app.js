@@ -272,22 +272,18 @@
       hintT = setTimeout(() => { $('onHint').hidden = true; }, 3000);
     }
     onState = { k, preset: pid, t: Date.now() };
-    // 화면이 실제로 뜬 뒤 1건: 전체 화면(fullscreen) 또는 전체 화면을 막은 기기의 화면 덮개(in_app)
+    // 브라우저 전체 화면 기능은 쓰지 않음(크롬이 화면 위에 사이트 주소 안내를 띄우기 때문). 창 안을 꽉 채우는 화면 덮개로 보여 줌
     const src = location.hash.startsWith('#/custom') ? 'custom' : 'my_attention';
-    const fire = (mode) => track('my_attention_on', { item_id: k, preset: pid, source: src, display_mode: mode, orientation: innerWidth >= innerHeight ? 'landscape' : 'portrait' });
-    if (v.requestFullscreen) v.requestFullscreen().then(() => fire('fullscreen'), () => fire('in_app'));
-    else fire('in_app');
+    track('my_attention_on', { item_id: k, preset: pid, source: src, display_mode: 'in_app', orientation: innerWidth >= innerHeight ? 'landscape' : 'portrait' });
   }
   function hideOn() {
     if (!onState) return;
     const s = onState; onState = null;
     $('onView').hidden = true; document.body.classList.remove('on-lock'); clearTimeout(hintT);
-    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     track('my_attention_off', { item_id: s.k, preset: s.preset, duration_sec: Math.round((Date.now() - s.t) / 1000) });
   }
   $('onView').addEventListener('click', hideOn);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideOn(); });
-  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) hideOn(); });
   window.addEventListener('hashchange', hideOn);
 
   /* ---------- 홈 ---------- */
