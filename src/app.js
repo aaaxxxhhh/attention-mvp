@@ -338,11 +338,11 @@
   drawHero();
 
   // 작품 목록(주목 모드): 같은 폭 칸·위쪽 정렬. 기본은 작품만 보임
-  // 마우스를 0.25초 올리면 그 작품에 주목(빨간 점·정보 펼침), 나머지는 흐려짐. 칸 위치는 그대로. 클릭하면 한 점 보기
-  // 터치 화면(마우스 올리기 없음): 누르면 정보가 보이고, 정보 안의 [크게 보기]로 한 점 보기
+  // 마우스를 0.25초 올리면 그 작품에 주목(빨간 점·작가명·작품명), 나머지는 흐려짐. 칸 위치는 그대로. 클릭하면 한 점 보기(정보 전체)
+  // 터치 화면(마우스 올리기 없음): 한 번 누르면 작가명·작품명, 한 번 더 누르면 한 점 보기
   const touchOnly = () => matchMedia('(hover: none)').matches;
   const saveBtn = (w) => { const on = isOn(w.key); return `<button type="button" class="pill xs savebtn" data-ear="${esc(w.key)}" data-name="${esc(w.title)}" aria-pressed="${on}" aria-label="${esc(w.title)} ${on ? '마이 어텐션에서 빼기' : '마이 어텐션에 담기'}"><span class="s-off">마이 어텐션에 담기</span><span class="s-on">마이 어텐션에서 빼기</span></button>`; };
-  const labelHtml = (w, cur) => `${cur ? '<p class="wsel">큐레이터 선정<i class="rdot" aria-hidden="true"></i></p>' : ''}<p class="wa">${esc(w.artist)}</p><p class="wt">${esc(w.title)}</p><p class="wm">${esc(w.medium)} · ${esc(w.size)}${w.hm ? ' · Human Made' : ''}</p><p class="wp">${esc(w.price)}</p>`;
+  const labelHtml = (w) => `<p class="wa">${esc(w.artist)}</p><p class="wt">${esc(w.title)}</p>`;
   function gallery(sec, getItems, mode) {
     const body = sec.querySelector('[data-body]');
     let focus = -1, timer = null;
@@ -353,8 +353,8 @@
       g.querySelectorAll('.it').forEach((el, n) => el.classList.toggle('on', n === i));
     }
     function draw() {
-      body.innerHTML = '<div class="grid">' + getItems().map((w, i) => `<div class="it" data-i="${i}"><div class="cardw"><button type="button" class="thumb" data-i="${i}" aria-label="${esc(w.title)} · ${esc(w.artist)} ${touchOnly() ? '정보 보기' : '크게 보기'}">${art(w, 'img')}</button>${earHtml(w.key, w.title)}</div>`
-        + `<div class="wl">${labelHtml(w, mode === 'cur')}<div class="acts">${saveBtn(w)}<button type="button" class="txt" data-one="${esc(w.key)}" data-src="${mode}">크게 보기 →</button></div></div></div>`).join('') + '</div>';
+      body.innerHTML = '<div class="grid">' + getItems().map((w, i) => `<div class="it" data-i="${i}"><div class="cardw"><button type="button" class="thumb" data-i="${i}" aria-label="${esc(w.title)} · ${esc(w.artist)} 크게 보기">${art(w, 'img')}</button>${earHtml(w.key, w.title)}</div>`
+        + `<div class="wl" aria-hidden="true">${labelHtml(w)}</div></div>`).join('') + '</div>';
       setFocus(focus < getItems().length ? focus : -1);
       if (mode === 'all') moreState();
     }
@@ -368,7 +368,7 @@
     body.addEventListener('click', (e) => {
       const t = e.target.closest('.thumb'); if (!t) return;
       const i = Number(t.dataset.i); clearTimeout(timer);
-      if (touchOnly()) setFocus(focus === i ? -1 : i);
+      if (touchOnly() && focus !== i) setFocus(i);
       else openOne(getItems()[i].key, mode);
     });
     document.addEventListener('click', (e) => { if (focus >= 0 && !body.contains(e.target) && !e.target.closest('#oneView, #toast, #onView')) setFocus(-1); });

@@ -86,14 +86,17 @@ label.f { display: block; margin-top: 16px; font-size: 14px; font-weight: 500; }
 @keyframes dp { from { opacity: .2; } to { opacity: 1; } }
 
 /* 접힌 모서리(마이 어텐션 담기): 평소엔 숨김 → 마우스 올리면 흰 접힘 → 담으면 버건디. 작품 모서리를 같은 크기로 잘라 접은 모양 */
-.ear { --s: 0px; position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; padding: 0; margin: 0; background: none; cursor: pointer; z-index: 2; }
+.cardw, .aprev { --s: 0px; }
+.cardw:hover, .it.on .cardw, .cardw:has(:focus-visible) { --s: 28px; }
+.cardw:has(.ear:hover), .cardw:has(.ear[aria-pressed="true"]), .aprev:has(.ear:hover), .aprev:has(.ear[aria-pressed="true"]), .aprev:has(.ear:focus-visible) { --s: 32px; }
+.cardw .img { clip-path: polygon(0 0, calc(100% - var(--s)) 0, 100% var(--s), 100% 100%, 0 100%); transition: clip-path .2s ease; }
+.cardw .ear .cut { display: none; }
+.ear { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; padding: 0; margin: 0; background: none; cursor: pointer; z-index: 2; }
 .ear:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .ear .cut, .ear .fw { position: absolute; top: 0; right: 0; width: var(--s); height: var(--s); transition: width .2s ease, height .2s ease; }
 .ear .cut { background: var(--bg); clip-path: polygon(0 0, 100% 0, 100% 100%); }
 .ear .fw { filter: drop-shadow(-1px 2px 2px rgba(31, 29, 28, .28)); }
 .ear .flap { display: block; width: 100%; height: 100%; background: #fff; clip-path: polygon(0 0, 0 100%, 100% 100%); transition: background .18s; }
-.cardw:hover .ear, .ear:focus-visible { --s: 28px; }
-.ear:hover, .ear[aria-pressed="true"] { --s: 32px; }
 .ear[aria-pressed="true"] .flap { background: linear-gradient(225deg, var(--mine) 0 45%, #5A1F1F 100%); }
 
 /* 홈 */
@@ -126,8 +129,7 @@ label.f { display: block; margin-top: 16px; font-size: 14px; font-weight: 500; }
 .grid.focusing .it:not(.on) { opacity: .25; }
 .it .cardw .img { width: 100%; }
 .it.on::before { content: ""; position: absolute; top: -6px; left: -6px; z-index: 3; width: 12px; height: 12px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 3px var(--bg); }
-.it.on .ear { --s: 28px; }
-.wl { display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 4; background: var(--bg); padding: 12px 0 10px; font-size: 14px; line-height: 1.55; }
+.wl { display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 4; background: var(--bg); padding: 10px 0 6px; font-size: 14px; line-height: 1.5; pointer-events: none; }
 .it.on .wl, .it:has(:focus-visible) .wl { display: block; }
 .wl p { margin: 0; }
 .wsel { font-size: 12px; color: var(--sub); display: flex; align-items: center; gap: 5px; }
@@ -136,8 +138,6 @@ label.f { display: block; margin-top: 16px; font-size: 14px; font-weight: 500; }
 .wt { font-size: 16px; }
 .wm { color: var(--sub); font-size: 13px; }
 .wp { font-weight: 600; margin-top: 4px !important; }
-.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 10px; }
-.acts .txt { min-height: 36px; font-size: 13.5px; }
 .pill.xs { min-height: 36px; padding: 0 14px; font-size: 13px; width: auto; }
 .savebtn .s-on, .savebtn[aria-pressed="true"] .s-off { display: none; }
 .savebtn[aria-pressed="true"] .s-on { display: inline; }
