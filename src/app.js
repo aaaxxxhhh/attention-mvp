@@ -167,24 +167,27 @@
   /* ---------- 마이 어텐션: 보관함 · 액자 커스텀 · ON(전체 화면) ---------- */
   // 액자 커스텀: 액자·매트·매트 종이·벽 색을 각각 고름. 하나를 고르면 그 항목만 바뀜
   // 액자 폭·매트 여백은 작품 높이에 대한 비율(실제 액자처럼 작품이 커지면 함께 커짐). 매트 종이는 매트에만 적용(작품 이미지는 그대로)
+  // 옵션 구성 근거(2026-12-22 리서치): 플로터·금박(캔버스 원화), 윈도 매트·플로트 마운트, 100% 코튼 뮤지엄 보드 색, 갤러리 벽 색
   const OPT = {
-    frame: { label: '액자', list: [['none', '없음', 0, 'transparent', ''], ['blackmetal', '블랙 메탈', 0.025, '#1C1C1C', 'metal'], ['silvermetal', '실버 메탈', 0.025, '#A9ADB2', 'metal'], ['whitewood', '화이트 우드', 0.05, '#EDEBE6', 'paint'], ['oak', '오크', 0.065, '#B88A5A', 'wood'], ['walnut', '월넛', 0.065, '#5C3D2E', 'wood'], ['gold', '클래식 골드', 0.09, '#B8974E', 'leaf']] },
-    mat: { label: '매트', hint: '작품과 액자 사이 여백', list: [['none', '없음', 0], ['narrow', '좁게', 0.07], ['normal', '보통', 0.12], ['wide', '넓게', 0.18]] },
-    paper: { label: '종이 질감', hint: '매트 종이', list: [['matte', '무광 화이트지', '#FFFFFF'], ['cotton', '코튼지', '#F7F3EA'], ['hanji', '한지', '#EFE6D6'], ['linen', '리넨 캔버스', '#F4EEDF']] },
-    wall: { label: '벽 색', list: [['white', '화이트', '#F4F3F0'], ['ivory', '아이보리', '#EFEDE8'], ['greige', '그레이지', '#DCDAD5'], ['sage', '세이지 그린', '#C9D1C0'], ['dark', '다크', '#2F3B34']] }
+    frame: { label: '액자', list: [['none', '없음', 0, '', ''], ['oak', '오크 원목', 0.065, '#B88A5A', 'wood'], ['walnut', '월넛 원목', 0.065, '#5C3D2E', 'wood'], ['black', '블랙 원목', 0.055, '#26231F', 'wood'], ['white', '화이트 원목', 0.05, '#EDEBE6', 'paint'], ['leaf', '골드 리프', 0.09, '#B8974E', 'leaf'], ['alu', '실버 알루미늄', 0.025, '#A9ADB2', 'metal'], ['floater', '플로터 (캔버스용)', 0.035, '#B88A5A', 'wood']] },
+    mat: { label: '매트', hint: '작품과 액자 사이 여백', list: [['none', '없음', 0], ['narrow', '좁게 (3cm)', 0.07], ['normal', '보통 (7cm)', 0.12], ['wide', '넓게 (12cm)', 0.18], ['float', '플로트 마운트', 0.12]] },
+    mcolor: { label: '매트 색', hint: '코튼 뮤지엄 보드', list: [['museum', '뮤지엄 화이트', '#F7F7F3'], ['antique', '앤티크 화이트', '#F0EADC'], ['cream', '크림', '#ECE2C6'], ['black', '블랙', '#1F1F1F']] },
+    paper: { label: '종이 질감', hint: '매트 종이', list: [['cotton', '코튼지'], ['hanji', '한지'], ['linen', '리넨 캔버스']] },
+    wall: { label: '벽 색', list: [['gallery', '갤러리 화이트', '#F3F3F1'], ['warm', '웜 화이트', '#EFEBE3'], ['greige', '그레이지', '#D9D5CE'], ['charcoal', '차콜 그레이', '#3A3B3D'], ['bluegrey', '딥 블루그레이', '#3E4B57']] }
   };
-  const KEYS = Object.keys(OPT);
-  const DEF = { frame: 'none', mat: 'none', paper: 'matte', wall: 'ivory' };
+  const KEYS = Object.keys(OPT), MAT_ONLY = ['mcolor', 'paper'];
+  const DEF = { frame: 'none', mat: 'none', mcolor: 'museum', paper: 'cotton', wall: 'gallery' };
   const opt = (key, id) => OPT[key].list.find((o) => o[0] === id) || OPT[key].list[0];
-  const OLD = { raw: {}, only: {}, white: { frame: 'whitewood', mat: 'wide', paper: 'matte', wall: 'white' }, wood: { frame: 'oak', mat: 'normal', paper: 'cotton' }, black: { frame: 'blackmetal', mat: 'wide', paper: 'matte', wall: 'greige' }, gold: { frame: 'gold', mat: 'normal', paper: 'linen', wall: 'dark' }, vintage: { frame: 'walnut', mat: 'narrow', paper: 'hanji' } };
-  // 저장된 설정 읽기(이전 형식도 읽고, 없는 값은 기본값)
+  // 이전에 저장한 값 → 새 옵션 이름으로 옮김
+  const RENAME = { frame: { blackmetal: 'black', silvermetal: 'alu', whitewood: 'white', gold: 'leaf' }, paper: { matte: 'cotton' }, wall: { white: 'gallery', ivory: 'warm', sage: 'greige', dark: 'charcoal' } };
+  const OLD = { white: { frame: 'whitewood', mat: 'wide', wall: 'white' }, wood: { frame: 'oak', mat: 'normal' }, black: { frame: 'blackmetal', mat: 'wide', wall: 'greige' }, gold: { frame: 'gold', mat: 'normal', paper: 'linen', wall: 'dark' }, vintage: { frame: 'walnut', mat: 'narrow', paper: 'hanji' } };
   function cfgOf(k) {
     const v = store.get('attn.preset', {})[k];
     const c = { ...DEF, ...(v && typeof v === 'object' ? v : OLD[v] || {}) };
-    KEYS.forEach((key) => { if (!OPT[key].list.some((o) => o[0] === c[key])) c[key] = DEF[key]; });
+    KEYS.forEach((key) => { const rn = RENAME[key] && RENAME[key][c[key]]; if (rn) c[key] = rn; if (!OPT[key].list.some((o) => o[0] === c[key])) c[key] = DEF[key]; });
     return c;
   }
-  const frameLabel = (c) => c.frame === 'none' ? '액자 없음' : opt('frame', c.frame)[1];
+  const frameLabel = (c) => c.frame === 'none' ? '액자 없음' : opt('frame', c.frame)[1].replace(' (캔버스용)', '');
   const ratio = (ar) => { const [a, b] = String(ar || '4 / 5').split('/').map(Number); return a && b ? a / b : 0.8; };
   // 액자에 넣은 작품. h = 작품 높이 기준(CSS 길이), maxW = 작품 가로 한계, s = 액자·매트 배율
   // 액자: 네 변을 45도로 이어 붙이고(재질별 결·빛 방향 음영), 매트에 액자 그림자를 드리움
@@ -198,11 +201,13 @@
   }
   // H·W = 액자까지 포함한 전체가 들어갈 높이·가로(CSS 길이). 액자·매트 비율만큼 작품을 줄여 전체가 넘치지 않게 함
   function scene(w, c, H, W, s) {
-    const fr = opt('frame', c.frame), mt = opt('mat', c.mat), pp = opt('paper', c.paper);
-    const k = (1 + 2 * (fr[2] + mt[2])).toFixed(3), h = `calc(${H} / ${k})`, maxW = `calc(${W} - ${H} * ${(2 * (fr[2] + mt[2])).toFixed(3)} / ${k})`;
+    const fr = opt('frame', c.frame), mt = opt('mat', c.mat), pp = opt('paper', c.paper), mc = opt('mcolor', c.mcolor);
+    const gap = c.frame === 'floater' ? 0.03 : 0, side = fr[2] + mt[2] + gap; // 플로터: 캔버스와 액자 사이 띄움 틈
+    const k = (1 + 2 * side).toFixed(3), h = `calc(${H} / ${k})`, maxW = `calc(${W} - ${H} * ${(2 * side).toFixed(3)} / ${k})`;
     const r = ratio(w.ar), artStyle = `width:min(calc(${h} * ${r.toFixed(3)}), ${maxW});aspect-ratio:${w.ar}`;
     const fw = fr[2] ? `calc(${h} * ${fr[2]})` : 0, pad = mt[2] ? `calc(${h} * ${mt[2]})` : 0;
-    const inner = `<div class="mat${pad ? '' : ' nomat'}"${pad ? ` data-paper="${pp[0]}"` : ''} style="padding:${pad || 0};background-color:${pad ? pp[2] : 'transparent'}"><div class="surface">${picOf(w, artStyle)}</div></div>`;
+    let inner = `<div class="mat${pad ? '' : ' nomat'}${c.mat === 'float' ? ' float' : ''}"${pad ? ` data-paper="${pp[0]}"` : ''} style="padding:${pad || 0};background-color:${pad ? mc[2] : 'transparent'}"><div class="surface">${picOf(w, artStyle)}</div></div>`;
+    if (gap) inner = `<div class="gap" style="padding:calc(${h} * ${gap})">${inner}</div>`;
     const shadow = fw ? `0 ${Math.round(16 * s)}px ${Math.round(34 * s)}px rgba(0,0,0,.26), 0 2px 4px rgba(0,0,0,.18)` : '0 10px 24px rgba(0,0,0,.16)';
     return frameBox(fr, fw, inner, shadow);
   }
@@ -232,11 +237,11 @@
     $('cStage').style.background = wallOf(c);
     $('cStage').innerHTML = scene(w, c, 'min(56vh, 520px)', 'min(52vw, 560px)', 1);
     // 위쪽 큰 버튼: 액자만 고름(벽 색·매트는 그대로)
-    $('cPresets').innerHTML = OPT.frame.list.map((o) => `<button type="button" role="radio" aria-checked="${c.frame === o[0]}" data-opt="frame" data-val="${o[0]}"><span class="sw" style="background:${wallOf(c)}">${frameBox(o, o[2] ? `calc(34px * ${Math.max(o[2], 0.06) * 1.4})` : 0, `<div class="mat nomat"><div class="surface">${picOf(w, 'width:26px;height:34px')}</div></div>`, '0 2px 5px rgba(0,0,0,.25)')}</span>${esc(o[1])}</button>`).join('');
+    $('cPresets').innerHTML = OPT.frame.list.map((o) => `<button type="button" role="radio" aria-checked="${c.frame === o[0]}" aria-label="${esc(o[1])}" data-opt="frame" data-val="${o[0]}"><span class="sw" style="background:${wallOf(c)}">${frameBox(o, o[2] ? `calc(34px * ${Math.max(o[2], 0.06) * 1.4})` : 0, `<div class="mat nomat"><div class="surface">${picOf(w, 'width:26px;height:34px')}</div></div>`, '0 2px 5px rgba(0,0,0,.25)')}</span>${esc(o[1].replace(' (캔버스용)', ''))}</button>`).join('');
     $('cDetail').innerHTML = KEYS.filter((key) => key !== 'frame').map((key) => {
-      const off = key === 'paper' && noMat;
+      const off = MAT_ONLY.includes(key) && noMat;
       return `<div class="drow${off ? ' off' : ''}" role="radiogroup" aria-label="${OPT[key].label}"><dt>${OPT[key].label}${OPT[key].hint ? `<small>${off ? '매트를 고르면 바꿀 수 있어요' : OPT[key].hint}</small>` : ''}</dt><dd>`
-        + OPT[key].list.map((o) => `<button type="button" class="ochip" role="radio" aria-checked="${c[key] === o[0]}" data-opt="${key}" data-val="${o[0]}"${off ? ' disabled' : ''}>${key === 'wall' || key === 'paper' ? `<i style="background:${o[2]}"></i>` : ''}${esc(o[1])}</button>`).join('')
+        + OPT[key].list.map((o) => `<button type="button" class="ochip" role="radio" aria-checked="${c[key] === o[0]}" data-opt="${key}" data-val="${o[0]}"${off ? ' disabled' : ''}>${o[2] && (key === 'wall' || key === 'mcolor') ? `<i style="background:${o[2]}"></i>` : ''}${esc(o[1])}</button>`).join('')
         + '</dd></div>';
     }).join('');
   }
