@@ -14,7 +14,7 @@
   /* ---------- 측정: dataLayer 이벤트 (AI 지표 정의서·이벤트 추적 계획서 v1) ---------- */
   // 이름·이메일·답변 원문·소개글 원문은 보내지 않음. 이벤트 이름은 영어 소문자+밑줄, 값은 매개변수로만 보냄
   // 매개변수는 매번 전부 다시 넣어(빈 값은 undefined) 이전 이벤트 값이 남지 않게 함
-  const PARAMS = ['feature', 'user_type', 'input_count', 'result_source', 'latency_ms', 'item_count', 'text_type', 'use_type', 'was_edited', 'item_id', 'source', 'error_type'];
+  const PARAMS = ['feature', 'user_type', 'input_count', 'result_source', 'latency_ms', 'item_count', 'text_type', 'use_type', 'was_edited', 'item_id', 'source', 'error_type', 'ecommerce'];
   const ss = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch { /* 저장 불가 환경 */ } } };
   if (/[?&]test=1(&|$)/.test(location.search)) ss.set('attn.test', '1'); // 내부 점검: 주소 뒤에 ?test=1을 붙이면 이 창에서는 테스트로 기록
   function track(event, params = {}) {
@@ -116,7 +116,13 @@
     $('navCnt').textContent = n ? String(n) : '';
   }
   // 마이 어텐션 담기(add_to_wishlist): 켜질 때만 기록. 빼기·로그인 전 클릭은 기록하지 않음
-  const trackSave = (k) => track('add_to_wishlist', { item_id: k, source: k[0] === 'r' ? 'recommend' : 'home' });
+  // GA4 전자상거래 권장 형식: 이전 ecommerce를 비운 뒤 items·value·currency를 함께 보냄(이번에 담은 1점 기준)
+  const won = (price) => { const n = parseFloat(String(price || '').replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? Math.round(n * 10000) : 0; }; // '220만 원' → 2200000
+  function trackSave(k) {
+    const w = ITEMS[k] || {}, source = k[0] === 'r' ? 'recommend' : 'home', value = won(w.price);
+    (window.dataLayer = window.dataLayer || []).push({ ecommerce: null });
+    track('add_to_wishlist', { item_id: k, source, ecommerce: { currency: 'KRW', value, items: [{ item_id: k, item_name: w.title || k, item_brand: w.artist, item_list_id: source, price: value, quantity: 1 }] } });
+  }
   function goLogin() { loginBack = location.hash || '#/'; loginY = window.scrollY; location.hash = '#/login'; }
   document.addEventListener('click', (e) => {
     const login = e.target.closest('[data-login]');
