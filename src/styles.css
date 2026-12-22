@@ -276,7 +276,8 @@ footer .flink { color: inherit; text-decoration: underline; }
 /* 머리말: 로그인·마이페이지는 메뉴 오른쪽, 좁은 화면에서는 로고 줄 오른쪽 */
 .acct { display: flex; font-size: 14px; }
 .acct a { display: inline-flex; align-items: center; min-height: 44px; }
-.acct a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; }
+.acct a { position: relative; }
+.acct a[aria-current="page"]::before { content: ""; position: absolute; left: -10px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--red); }
 @media (max-width: 600px) {
   .top .wrap { padding-top: 4px; }
   .acct { order: 2; }

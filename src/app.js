@@ -90,7 +90,7 @@
     return '<summary>테스트 정보 (발표·검수용)</summary><table>' + rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join('') + '</table>';
   }
 
-  /* ---------- 체험 로그인·관심 작품 (정책서 P-01: 로그인 전에는 로그인 안내, 로그인 후 담기·빼기) ---------- */
+  /* ---------- 체험 로그인·마이 어텐션 담기 (정책서 P-01: 로그인 전에는 로그인 안내, 로그인 후 담기·빼기) ---------- */
   // 체험용: 이 브라우저 창(세션)에서만 보관
   const store = { get(k, d) { try { const v = sessionStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
     set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장 불가 환경은 메모리로만 */ } } };
@@ -663,7 +663,7 @@
     $('quiz').innerHTML = QUIZ.map((w) => { const k = picked.indexOf(w.id); return `<button type="button" data-w="${w.id}" aria-pressed="${k >= 0}" aria-label="${esc(w.medium + ' ' + w.subject + ' ' + w.tone)}">${art(w, 'sw')}<span class="n">${k + 1}</span><span class="tg">${esc(w.medium)} · ${esc(w.subject)} · ${esc(w.tone)}</span></button>`; }).join('');
     const left = Math.max(0, 3 - picked.length);
     $('cGo').disabled = left > 0;
-    $('cCount').textContent = left ? `${left}개를 더 골라 주세요` : `${picked.length}개 골랐어요`;
+    $('cCount').textContent = left ? `${left}점을 더 골라 주세요` : `${picked.length}점 골랐어요`;
   }
   $('quiz').addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (!b) return; const id = b.dataset.w; picked = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]; renderQuiz(); });
   function renderGroups() {
