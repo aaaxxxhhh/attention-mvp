@@ -338,8 +338,8 @@
   drawHero();
 
   // 작품 목록(주목 모드): 같은 폭 칸·위쪽 정렬. 기본은 작품만 보임
-  // 마우스를 0.25초 올리면 그 작품에 주목(빨간 점·작가명·작품명), 나머지는 흐려짐. 칸 위치는 그대로. 클릭하면 한 점 보기(정보 전체)
-  // 터치 화면(마우스 올리기 없음): 한 번 누르면 작가명·작품명, 한 번 더 누르면 한 점 보기
+  // 마우스를 0.25초 올리면 그 작품에 주목(옅은 붉은 라인·작가명·작품명), 나머지는 천천히 옅어짐. 칸 위치는 그대로. 클릭하면 한 점 보기(정보 전체)
+  // 오른쪽 위 모서리에 올릴 때만 옅게 접힘 → 누르면 마이 어텐션에 담김(버건디). 터치 화면은 누르면 바로 한 점 보기
   const touchOnly = () => matchMedia('(hover: none)').matches;
   const saveBtn = (w) => { const on = isOn(w.key); return `<button type="button" class="pill xs savebtn" data-ear="${esc(w.key)}" data-name="${esc(w.title)}" aria-pressed="${on}" aria-label="${esc(w.title)} ${on ? '마이 어텐션에서 빼기' : '마이 어텐션에 담기'}"><span class="s-off">마이 어텐션에 담기</span><span class="s-on">마이 어텐션에서 빼기</span></button>`; };
   const labelHtml = (w) => `<p class="wa">${esc(w.artist)}</p><p class="wt">${esc(w.title)}</p>`;
@@ -368,8 +368,7 @@
     body.addEventListener('click', (e) => {
       const t = e.target.closest('.thumb'); if (!t) return;
       const i = Number(t.dataset.i); clearTimeout(timer);
-      if (touchOnly() && focus !== i) setFocus(i);
-      else openOne(getItems()[i].key, mode);
+      openOne(getItems()[i].key, mode);
     });
     document.addEventListener('click', (e) => { if (focus >= 0 && !body.contains(e.target) && !e.target.closest('#oneView, #toast, #onView')) setFocus(-1); });
     draw();

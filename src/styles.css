@@ -87,8 +87,10 @@ label.f { display: block; margin-top: 16px; font-size: 14px; font-weight: 500; }
 
 /* 접힌 모서리(마이 어텐션 담기): 평소엔 숨김 → 마우스 올리면 흰 접힘 → 담으면 버건디. 작품 모서리를 같은 크기로 잘라 접은 모양 */
 .cardw, .aprev { --s: 0px; }
-.cardw:hover, .it.on .cardw, .cardw:has(:focus-visible) { --s: 28px; }
-.cardw:has(.ear:hover), .cardw:has(.ear[aria-pressed="true"]), .aprev:has(.ear:hover), .aprev:has(.ear[aria-pressed="true"]), .aprev:has(.ear:focus-visible) { --s: 32px; }
+/* 모서리 영역(44px)에 마우스를 올릴 때만 옅게 접힘 → 누르면 버건디로 접힌 채 남음. 터치 화면은 늘 옅게 작게 보임 */
+.cardw:has(.ear:hover), .cardw:has(.ear:focus-visible), .aprev:has(.ear:hover), .aprev:has(.ear:focus-visible) { --s: 26px; }
+.cardw:has(.ear[aria-pressed="true"]), .aprev:has(.ear[aria-pressed="true"]) { --s: 30px; }
+@media (hover: none) { .cardw { --s: 22px; } }
 .cardw .img { clip-path: polygon(0 0, calc(100% - var(--s)) 0, 100% var(--s), 100% 100%, 0 100%); transition: clip-path .2s ease; }
 .cardw .ear .cut { display: none; }
 .ear { position: absolute; top: 0; right: 0; width: 44px; height: 44px; border: 0; padding: 0; margin: 0; background: none; cursor: pointer; z-index: 2; }
@@ -96,7 +98,7 @@ label.f { display: block; margin-top: 16px; font-size: 14px; font-weight: 500; }
 .ear .cut, .ear .fw { position: absolute; top: 0; right: 0; width: var(--s); height: var(--s); transition: width .2s ease, height .2s ease; }
 .ear .cut { background: var(--bg); clip-path: polygon(0 0, 100% 0, 100% 100%); }
 .ear .fw { filter: drop-shadow(-1px 2px 2px rgba(31, 29, 28, .28)); }
-.ear .flap { display: block; width: 100%; height: 100%; background: #fff; clip-path: polygon(0 0, 0 100%, 100% 100%); transition: background .18s; }
+.ear .flap { display: block; width: 100%; height: 100%; background: #EFE6DF; clip-path: polygon(0 0, 0 100%, 100% 100%); transition: background .18s; }
 .ear[aria-pressed="true"] .flap { background: linear-gradient(225deg, var(--mine) 0 45%, #5A1F1F 100%); }
 
 /* 홈 */
@@ -125,10 +127,12 @@ label.f { display: block; margin-top: 16px; font-size: 14px; font-weight: 500; }
 .sel:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 /* 작품 목록(주목 모드): 같은 폭 4칸·위쪽 정렬. 정보는 주목한 작품에만, 아래 줄 위에 떠서 칸이 밀리지 않음 */
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 56px 24px; align-items: start; margin-top: 28px; }
-.it { position: relative; transition: opacity .2s; }
+.it { position: relative; transition: opacity .3s ease; }
 .grid.focusing .it:not(.on) { opacity: .25; }
 .it .cardw .img { width: 100%; }
-.it.on::before { content: ""; position: absolute; top: -6px; left: -6px; z-index: 3; width: 12px; height: 12px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 3px var(--bg); }
+/* 주목한 작품: 작품 가장자리에 옅은 붉은 라인(여백 없음). 접힌 모서리 자리는 라인도 함께 잘림 */
+.it .cardw::before { content: ""; position: absolute; inset: 0; z-index: 1; border: 1.5px solid rgba(200, 67, 45, .55); clip-path: polygon(0 0, calc(100% - var(--s)) 0, 100% var(--s), 100% 100%, 0 100%); opacity: 0; transition: opacity .3s ease, clip-path .2s ease; pointer-events: none; }
+.it.on .cardw::before, .it:has(.thumb:focus-visible) .cardw::before { opacity: 1; }
 .wl { display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 4; background: var(--bg); padding: 10px 0 6px; font-size: 14px; line-height: 1.5; pointer-events: none; }
 .it.on .wl, .it:has(:focus-visible) .wl { display: block; }
 .wl p { margin: 0; }
@@ -183,7 +187,6 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 }
 @media (max-width: 600px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 14px; }
-  .it.on::before { left: -4px; }
   .oneview { padding: 0; align-items: stretch; }
   .onebox { max-height: 100vh; }
 }
