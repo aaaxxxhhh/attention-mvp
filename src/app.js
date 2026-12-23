@@ -47,11 +47,11 @@
   }
   function route() {
     const v = (location.hash.replace('#/', '') || 'home').split('?')[0];
-    let view = ['home', 'artist', 'taste', 'login', 'my', 'privacy', 'attention', 'custom'].includes(v) ? v : 'home';
+    let view = ['home', 'artist', 'taste', 'login', 'signup', 'my', 'privacy', 'attention', 'custom'].includes(v) ? v : 'home';
     if (['my', 'attention', 'custom'].includes(view) && !auth.on) { loginBack = view === 'my' ? '#/my' : '#/attention'; loginY = 0; location.replace('#/login'); return; }
     if (view === 'custom' && !openCustom()) { location.replace('#/attention'); return; }
     if (view === 'attention') renderAttn();
-    if (view === 'login' && auth.on) { location.replace('#/my'); return; }
+    if ((view === 'login' || view === 'signup') && auth.on) { location.replace('#/my'); return; }
     if (view === 'artist') trackView('draft');
     if (view === 'taste') trackView('recommend');
     document.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== view; });
@@ -163,8 +163,59 @@
     restoreY = loginY; location.hash = back;
     if (added) saveNotice(); else toast('로그인했어요', 2400);
   };
+  /* ---------- 구매 문의(준비 중): 로그인한 사람에게만 버튼 표시, 누르면 오픈 안내 메일 약속 ---------- */
+  const maskEmail = (m) => { const [u, d] = m.split('@'); return `${u.slice(0, 1)}***@${d}`; };
+  const inqList = () => store.get('attn.inq', []);
+  let inqKey = null;
+  function inqCard() {
+    const em = store.get('attn.email', null), mkt = store.get('attn.mkt', false);
+    const head = '<i class="grab" aria-hidden="true"></i><button type="button" class="oneclose inqx" data-inqclose aria-label="닫기">×</button>'
+      + '<h3 id="inqT">이 작품, 문의가 열리면 <br class="mbr">바로 알려 드릴게요</h3>';
+    const tail = '<button type="button" class="later" data-inqclose>다음에 할게요</button><p class="inote">체험 버전이라 실제 메일은 발송되지 않아요.</p>';
+    if (!em) return head + '<p class="ibd">구매 문의는 아직 준비 중이에요. <br class="dbr">회원가입하면 문의가 열리는 날 이메일로 소식을 보내 드려요.</p>'
+      + '<a class="pill pill-on" href="#/signup">회원가입하고 알림 받기</a>' + tail;
+    return head + `<p class="ibd">구매 문의는 아직 준비 중이에요. <br class="dbr">문의가 열리는 날, 회원가입 때 입력한 이메일(${esc(maskEmail(em))})로 소식을 보내 드려요.</p>`
+      + (mkt ? '' : '<p class="icons">알림을 받으려면 [선택] 서비스 안내 메일 수신 동의가 필요해요. <br class="dbr">오픈 소식과 취향에 맞는 새 작품 소식을 함께 보내 드려요. <a class="txt" href="#/privacy" data-to="p1">내용 보기</a></p>')
+      + `<button type="button" class="pill pill-on" data-inqgo>${mkt ? '알림 받기' : '동의하고 알림 받기'}</button>` + tail;
+  }
+  function openInq(k) {
+    inqKey = k; const l = $('inqLayer');
+    l.querySelector('.inqcard').innerHTML = inqCard(); l.hidden = false;
+    const f = l.querySelector('[data-inqgo], .pill'); if (f) f.focus({ preventScroll: true });
+  }
+  function closeInq() { if ($('inqLayer').hidden) return false; $('inqLayer').hidden = true; inqKey = null; const b = document.querySelector('#oneInfo [data-inq]'); if (b) b.focus({ preventScroll: true }); return true; }
+  document.addEventListener('click', (e) => {
+    const q = e.target.closest('[data-inq]');
+    if (q) { track('inquire_purchase', { item_id: q.dataset.inq, source: 'one_view', marketing_opt_in: store.get('attn.mkt', false) ? 'yes' : 'no' }); openInq(q.dataset.inq); return; }
+    if (e.target.closest('[data-inqclose]') || e.target === $('inqLayer')) { closeInq(); return; }
+    if (e.target.closest('[data-inqgo]') && inqKey) {
+      if (!store.get('attn.mkt', false)) { store.set('attn.mkt', true); track('marketing_opt_in', { source: 'purchase_inquiry' }); }
+      const l = inqList(); if (!l.includes(inqKey)) store.set('attn.inq', [...l, inqKey]);
+      track('notify_signup', { item_id: inqKey, source: 'one_view' });
+      $('inqLayer').hidden = true; inqKey = null; if (oneK) drawOne();
+      const d = document.querySelector('#oneInfo .pill.done'); if (d) d.focus({ preventScroll: true });
+    }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && closeInq()) e.stopImmediatePropagation(); }, true);
+  window.addEventListener('hashchange', () => { $('inqLayer').hidden = true; inqKey = null; });
+  /* ---------- 회원가입(체험용): 입력값은 서버로 보내지 않고 이 창(sessionStorage)에만 보관 ---------- */
+  const ags = [...document.querySelectorAll('.ag')];
+  $('agAll').onchange = (e) => ags.forEach((c) => { c.checked = e.target.checked; });
+  ags.forEach((c) => { c.onchange = () => { $('agAll').checked = ags.every((x) => x.checked); }; });
+  $('suForm').onsubmit = (e) => {
+    e.preventDefault();
+    const em = $('suEmail').value.trim(), pw = $('suPw').value, err = (m) => { $('suErr').textContent = m; $('suErr').hidden = false; };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return err('이메일 주소를 다시 확인해 주세요.');
+    if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) return err('비밀번호는 영문과 숫자를 섞어 8자 이상으로 만들어 주세요.');
+    if (pw !== $('suPw2').value) return err('비밀번호 확인이 일치하지 않아요.');
+    if (ags.some((c) => c.dataset.req && !c.checked)) return err('[필수] 항목에 동의해야 가입할 수 있어요.');
+    $('suErr').hidden = true;
+    store.set('attn.email', em); store.set('attn.mkt', $('agMkt').checked);
+    track('sign_up', { method: 'email', marketing_opt_in: $('agMkt').checked ? 'yes' : 'no' });
+    $('suForm').reset(); $('loginGo').click();
+  };
   $('loginBack').onclick = (e) => { e.preventDefault(); pendingKey = null; restoreY = loginY; location.hash = loginBack && loginBack !== '#/login' ? loginBack : '#/'; };
-  $('logout').onclick = () => { auth.on = false; persist(); syncEars(); syncNav(); location.hash = '#/'; toast('로그아웃했어요'); };
+  $('logout').onclick = () => { auth.on = false; store.set('attn.email', null); store.set('attn.mkt', false); persist(); syncEars(); syncNav(); location.hash = '#/'; toast('로그아웃했어요'); };
   /* ---------- 마이 어텐션: 보관함 · 액자 커스텀 · ON(전체 화면) ---------- */
   // 액자 커스텀: 액자·매트·매트 종이·벽 색을 각각 고름. 하나를 고르면 그 항목만 바뀜
   // 액자 폭·매트 여백은 작품 높이에 대한 비율(실제 액자처럼 작품이 커지면 함께 커짐). 매트 종이는 매트에만 적용(작품 이미지는 그대로)
@@ -213,6 +264,7 @@
     return frameBox(fr, fw, inner, shadow);
   }
   const wallOf = (c) => opt('wall', c.wall)[2];
+  const lum = (hex) => { const n = parseInt(String(hex).replace('#', ''), 16); if (!Number.isFinite(n)) return 1; return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; }; // 밝기 0~1, 체크 표시 반전용
   const savedList = () => [...saved].map((k) => ITEMS[k] && { k, ...ITEMS[k] }).filter(Boolean);
   function renderAttn() {
     const list = savedList();
@@ -222,7 +274,7 @@
       const c = cfgOf(w.k);
       return `<article class="acard"><div class="aprev" style="background:${wallOf(c)}">${scene(w, c, '236px', '210px', 0.6)}${earHtml(w.k, w.title)}</div>`
         + `<div class="ainfo"><div class="ahead"><div><p class="t">${esc(w.title)}</p><p class="p">${esc(w.artist)}</p></div><span class="pchip">${esc(frameLabel(c))}</span></div>`
-        + `<div class="abtns"><a class="pill sm" href="#/custom?k=${encodeURIComponent(w.k)}">액자 커스텀</a><button type="button" class="pill sm pill-on" data-on="${esc(w.k)}">마이 어텐션 ON</button></div>`
+        + `<div class="abtns"><a class="pill sm" href="#/custom?k=${encodeURIComponent(w.k)}">액자 커스텀</a><button type="button" class="pill sm" data-on="${esc(w.k)}">마이 어텐션 ON</button></div>`
         + `<button type="button" class="pill sm soon" disabled><b>프린트 주문하기</b><span>판매 오픈 후 제공</span></button></div></article>`;
     }).join('');
   }
@@ -238,7 +290,7 @@
     $('cStage').style.background = wallOf(c);
     $('cStage').innerHTML = scene(w, c, 'min(56vh, 520px)', 'min(52vw, 560px)', 1);
     // 위쪽 큰 버튼: 액자만 고름(벽 색·매트는 그대로)
-    $('cPresets').innerHTML = OPT.frame.list.map((o) => `<button type="button" role="radio" aria-checked="${c.frame === o[0]}" aria-label="${esc(o[1])}" data-opt="frame" data-val="${o[0]}"><span class="sw" style="background:${wallOf(c)}">${frameBox(o, o[2] ? `calc(34px * ${Math.max(o[2], 0.06) * 1.4})` : 0, `<div class="mat nomat"><div class="surface">${picOf(w, 'width:26px;height:34px')}</div></div>`, '0 2px 5px rgba(0,0,0,.25)')}</span>${esc(o[1].replace(' (캔버스용)', ''))}</button>`).join('');
+    $('cPresets').innerHTML = OPT.frame.list.map((o) => `<button type="button" role="radio" aria-checked="${c.frame === o[0]}" aria-label="${esc(o[1])}" data-opt="frame" data-val="${o[0]}"><span class="sw" style="background:${wallOf(c)}"><i class="pck ${lum(wallOf(c)) > 0.5 ? 'pck-l' : 'pck-d'}" aria-hidden="true">✓</i>${frameBox(o, o[2] ? `calc(34px * ${Math.max(o[2], 0.06) * 1.4})` : 0, `<div class="mat nomat"><div class="surface">${picOf(w, 'width:26px;height:34px')}</div></div>`, '0 2px 5px rgba(0,0,0,.25)')}</span>${esc(o[1].replace(' (캔버스용)', ''))}</button>`).join('');
     $('cDetail').innerHTML = KEYS.filter((key) => key !== 'frame').map((key) => {
       const off = MAT_ONLY.includes(key) && noMat;
       return `<div class="drow${off ? ' off' : ''}" role="radiogroup" aria-label="${OPT[key].label}"><dt>${OPT[key].label}${OPT[key].hint ? `<small>${off ? '매트를 고르면 바꿀 수 있어요' : OPT[key].hint}</small>` : ''}</dt><dd>`
@@ -341,7 +393,6 @@
   // 마우스를 0.25초 올리면 그 작품에 주목(옅은 붉은 라인·작가명·작품명), 나머지는 천천히 옅어짐. 칸 위치는 그대로. 클릭하면 한 점 보기(정보 전체)
   // 오른쪽 위 모서리에 올릴 때만 옅게 접힘 → 누르면 마이 어텐션에 담김(버건디). 터치 화면은 누르면 바로 한 점 보기
   const touchOnly = () => matchMedia('(hover: none)').matches;
-  const saveBtn = (w) => { const on = isOn(w.key); return `<button type="button" class="pill xs savebtn" data-ear="${esc(w.key)}" data-name="${esc(w.title)}" aria-pressed="${on}" aria-label="${esc(w.title)} ${on ? '마이 어텐션에서 빼기' : '마이 어텐션에 담기'}"><span class="s-off">마이 어텐션에 담기</span><span class="s-on">마이 어텐션에서 빼기</span></button>`; };
   const labelHtml = (w) => `<p class="wa">${esc(w.artist)}</p><p class="wt">${esc(w.title)}</p>`;
   // 작품 칸(홈·취향 추천 공통): 같은 높이 상자(4:5) 가운데에 작품, 정보는 왼쪽 정렬
   // 정보 시작선은 작품 왼쪽 선보다 살짝 안쪽(8px). 세로로 좁은 작품은 작품 왼쪽 선 기준
@@ -386,12 +437,19 @@
   function drawOne() {
     const w = { k: oneK, ...ITEMS[oneK] }, c = cfgOf(oneK), on = isOn(oneK), cur = oneK[0] === 'c';
     $('oneStage').style.background = wallOf(c);
-    $('oneStage').innerHTML = scene(w, c, innerWidth <= 900 ? 'min(48vh, 520px)' : 'min(58vh, 540px)', innerWidth <= 900 ? 'min(82vw, 520px)' : 'min(46vw, 520px)', 1);
+    $('oneStage').innerHTML = scene(w, c, innerWidth <= 900 ? 'min(38vh, 400px)' : 'min(58vh, 540px)', innerWidth <= 900 ? 'min(76vw, 460px)' : 'min(46vw, 520px)', 1);
     const surf = $('oneStage').querySelector('.surface');
     if (surf) { surf.classList.add('oneart'); surf.insertAdjacentHTML('beforeend', earHtml(oneK, w.title)); }
-    $('oneInfo').innerHTML = `${cur ? '<p class="wsel">큐레이터 선정<i class="rdot" aria-hidden="true"></i></p>' : ''}<p class="wa">${esc(w.artist)}</p><h2 class="wt" id="oneTitle">${esc(w.title)}</h2>`
-      + `<p class="wm">${esc(w.medium)}<br>${esc(w.size)}${w.hm ? ' · Human Made' : ''}</p><p class="wp">${esc(w.price)}</p>`
-      + `<div class="oacts">${saveBtn({ key: oneK, title: w.title })}${on ? `<button type="button" class="pill sm pill-on" data-on="${esc(oneK)}">마이 어텐션 ON</button><a class="txt" href="#/custom?k=${encodeURIComponent(oneK)}">액자 커스텀 →</a>` : ''}<a class="txt" href="#/taste">비슷한 작품 추천받기 →</a></div>`;
+    const done = auth.on && inqList().includes(oneK);
+    $('oneInfo').innerHTML = `<div class="bdgs">${cur ? '<span class="badge cur">큐레이터 선정</span>' : ''}${w.hm ? '<span class="badge mk">HUMAN MADE</span>' : ''}</div>`
+      + `<p class="wa">${esc(w.artist)}</p><h2 class="wt" id="oneTitle">${esc(w.title)}</h2>`
+      + `<p class="wm">${esc(w.medium)}${w.size ? ' · ' + esc(w.size) : ''}</p><p class="wp">${esc(w.price)}</p>`
+      + '<div class="oacts">'
+      + (on ? `<div class="orow"><button type="button" class="pill" data-on="${esc(oneK)}">마이 어텐션 ON</button><a class="pill" href="#/custom?k=${encodeURIComponent(oneK)}">액자 커스텀</a></div>` : '')
+      + (auth.on ? (done ? '<button type="button" class="pill done" disabled>✓ 알림 신청 완료</button><p class="okline">문의가 열리면 이메일로 바로 알려 드릴게요</p>'
+        : `<button type="button" class="pill" data-inq="${esc(oneK)}">구매 문의하기</button>`) : '')
+      + '</div>'
+      + (on ? '' : '<p class="ohint">작품 오른쪽 위 귀퉁이를 누르면 마이 어텐션에 담겨요</p>');
   }
   function openOne(k, src) {
     if (!ITEMS[k]) return;
@@ -690,7 +748,7 @@
     const k = pre + c.id, w = { key: k, title: c.title, artist: c.artist, price: Number(c.price).toLocaleString('ko-KR') + '만 원', medium: c.medium, size: c.size || '', hm: c.hm, ar: c.ar, color: c.color, img: c.img };
     ITEMS[k] = w;
     const b = boxHtml(w, 0, 'recommend');
-    return `<div class="it">${b.html}<div class="wl show" style="padding-left:${b.inset}"><p class="wsel">큐레이터 선정<i class="rdot" aria-hidden="true"></i></p><p class="wa">${esc(w.artist)}</p><p class="wt">${esc(w.title)}</p><p class="wm">${esc(w.medium)}</p><p class="wp">${esc(w.price)}</p><p class="wr">${esc(c.reason)}</p></div></div>`;
+    return `<div class="it">${b.html}<div class="wl show" style="padding-left:${b.inset}"><div class="bdgs"><span class="badge cur">큐레이터 선정</span></div><p class="wa">${esc(w.artist)}</p><p class="wt">${esc(w.title)}</p><p class="wm">${esc(w.medium)}</p><p class="wp">${esc(w.price)}</p><p class="wr">${esc(c.reason)}</p></div></div>`;
   };
   async function recommend(force, trigger = 'submit') {
     $('cErr').textContent = '';
