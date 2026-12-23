@@ -1,6 +1,6 @@
 # AI 기능 통합 테스트 목록 (2026-12-22 작성 · 2026-12-23 갱신 · aaa.attn)
 
-**요약** · AI 키를 넣은 환경(미리보기 또는 실제 배포)에서 한꺼번에 테스트할 항목. 통과 기준의 수치는 모두 목표 가설, 검증 전. 작성 2026-12-22 · 갱신 2026-12-23 · aaa.attn
+**요약** · AI 키를 넣은 환경(미리보기 또는 실제 배포)에서 한꺼번에 테스트할 항목. 통과 기준의 수치는 모두 목표 가설, 검증 전. 작성 2026-12-22 · 갱신 2026-12-23(구매 문의·회원가입 이벤트 추가) · aaa.attn
 
 ## 0. 테스트 전 준비
 
@@ -39,7 +39,7 @@
 | 3-1 추천 결과 | 작품 3점 골라 추천받기 · 취향 요약·공통점 3줄·추천 카드 정상 |
 | 3-2 담기 | 추천 카드 모서리로 담기 · 버건디 접힘, 마이 어텐션 숫자 증가 |
 | 3-3 실패 대체 | [오류 체험] · 재료·주제가 같은 작품 먼저 보여 주기 |
-| 3-4 결과 중복 기록 | '다시 추천'으로 결과를 두 번 받기 · 결과 1번에 response_complete 1건(DAY 7 100% 사건 대조). 2026-12-23 첫 추천은 1건 확인, 다시 추천은 미확인 |
+| 3-4 결과 중복 기록 | '다시 추천'으로 결과를 두 번 받기 · 결과 1번에 response_complete 1건(DAY 7 100% 사건 대조). 2026-12-23 로컬 확인: 첫 추천 prompt_submit 1·response_complete 1, '다시 추천받기' 더블클릭 시 prompt_regenerate 1·response_complete 1(중복 없음). 대체 처리 경로 기준, AI 키 환경 재확인 필요 |
 
 ## 4. 측정 (GA4 · GTM)
 
@@ -49,6 +49,10 @@
 | question_skip | source(base·followup) 수집 |
 | interview_complete | input_count(답한 주제 수), item_count(꼬리 질문 답 수) 수집 |
 | select_promotion · view_item · sort_select | 홈 배너·한 점 보기·정렬 이벤트가 GA4까지 들어오는지(GTM 트리거 확인) |
+| sign_up | 회원가입 완료 시 method=email, marketing_opt_in(yes·no) 수집 |
+| inquire_purchase | 한 점 보기 [구매 문의하기] 클릭 시 item_id, source=one_view, marketing_opt_in 수집 |
+| marketing_opt_in | 안내 창에서 [동의하고 알림 받기] 시 source=purchase_inquiry 1회 |
+| notify_signup | 안내 창에서 알림 신청 완료 시 item_id, source=one_view 수집(2026-12-23 추가). 구매 문의 테스트 지표: inquire_purchase ÷ view_item, notify_signup ÷ inquire_purchase(목표 가설, 검증 전) |
 | 기존 AI 이벤트 | prompt_submit · response_complete · response_error · ai_result_use 유지. 2026-12-23 실시간 보고서에서 ai_feature_view·prompt_submit·response_complete 수신 확인 |
 
 ## 5. AI 외 남은 결정·작업
@@ -60,4 +64,7 @@
 | 관리자 페이지(히어로 배너·노출 작품 설정) + 많이 본 순·마이 어텐션 많은 순 정렬용 저장소 | 남음 |
 | 노션 D6 검색광고 기획안·전환 설계 페이지 | 완료 · 2026-12-23 |
 | feat/my-attention → main 병합·배포 | 완료 · 2026-12-22(c09fa79) |
+| 회원가입·구매 문의 안내 창·디자인 규칙 v0.7 배포 | 완료 · 2026-12-23(7794679). 시안: [피그마 파일](https://www.figma.com/design/BRhCtkDQNCLlHSleH95C2z) |
+| GA4에 notify_signup 수신 확인·주요 이벤트 지정 여부 결정 | 남음 |
+| 백로그 16 동의 배너 | 남음 · 문구·시안 확인 후 구현 |
 
