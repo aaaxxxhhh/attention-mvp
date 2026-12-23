@@ -19,7 +19,7 @@ Claude Code가 이 저장소에서 작업할 때 따르는 규칙. 작성 aaa.at
 5. 375px 화면에서 가로 스크롤이 생기면 안 됨.
 6. 수치 기준(300자·30%·3분의 1·3점)은 목표 가설, 검증 전. 바꾸면 AI 기능명세서 6-3과 함께 갱신.
 7. 검색 등록: `src/google6d91866e4a64b74a.html`은 Search Console 소유권 확인 파일이라 지우지 않음. 출시 준비 중에는 `index.html`의 noindex 줄을 유지하고, 모든 페이지 설계가 끝나면 noindex 줄 삭제 → `src/sitemap.xml` 추가 → Search Console 사이트맵 제출·홈 URL 검사 순서로 진행. `robots.txt`의 AI 학습 수집 거부는 유지.
-8. 측정 동의: `index.html` 첫 스크립트가 동의 기본값을 정함. 분석은 허용, 광고 3종(ad_storage·ad_user_data·ad_personalization)은 처리방침 시행일 2026-12-30 0시(KST)부터 허용, `?test=1`은 미리 허용. 광고 태그를 새로 켜거나(Meta 픽셀은 GTM에서 일시중지) 수집 범위를 바꾸면 처리방침 1·4·5·11항을 먼저 고치고 시행 7일 전에 알림.
+8. 측정 동의: `index.html` 첫 스크립트가 동의 기본값을 정함. 분석은 허용, 광고 3종(ad_storage·ad_user_data·ad_personalization)은 처리방침 시행일 2026-12-30 0시(KST)부터 허용, `?test=1`은 미리 허용. 동의 배너(첫 방문 1회, 맨 아래 '쿠키 설정'으로 다시 열기)에서 고른 값은 localStorage `attn.consent`(an=사이트 개선, ad=광고)에 저장하고 gtag consent update·Clarity consentv2로 알림. 거부 시 `clarity('consent', false)`로 Clarity 쿠키 삭제. 광고 태그를 새로 켜거나(Meta 픽셀은 GTM에서 일시중지) 수집 범위를 바꾸면 처리방침 1·4·5·11항을 먼저 고치고 시행 7일 전에 알림.
 9. UTM: `docs/utm-links.md` 규칙(DAY 7 교안 기준)만 사용. medium은 social·paid_social·referral·cpc·email만, campaign=활동 단위, content=위치·소재.
 
 ## 디자인 토큰 v0.6 (2026-12-22 브랜드 시안 v4 확정)

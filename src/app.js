@@ -198,6 +198,32 @@
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && closeInq()) e.stopImmediatePropagation(); }, true);
   window.addEventListener('hashchange', () => { $('inqLayer').hidden = true; inqKey = null; });
+  /* ---------- 동의 배너: 첫 방문 1회, 고른 값은 localStorage attn.consent, Google 동의 모드·Clarity에 바로 알림 ---------- */
+  const adOn = () => Date.now() >= Date.parse('2026-12-30T00:00:00+09:00') || /[?&]test=1(&|$)/.test(location.search);
+  function applyConsent(an, ad) {
+    local.set('attn.consent', { an, ad, at: new Date().toISOString(), v: 1 });
+    const A = an ? 'granted' : 'denied', D = ad && adOn() ? 'granted' : 'denied';
+    gtag('consent', 'update', { analytics_storage: A, ad_storage: D, ad_user_data: D, ad_personalization: D });
+    window.clarity('consentv2', { ad_Storage: D, analytics_Storage: A });
+    if (!an) window.clarity('consent', false); // 사이트 개선 거부 시 Clarity 쿠키 삭제
+    $('cBanner').hidden = true;
+  }
+  function openConsent(detail) {
+    const c = local.get('attn.consent', null);
+    $('cbAn').checked = !!(c && c.an); $('cbAd').checked = !!(c && c.ad);
+    $('cbMain').hidden = !!detail; $('cbOpts').hidden = !detail; $('cBanner').hidden = false;
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cb]'); if (!b) return;
+    const a = b.dataset.cb;
+    if (a === 'settings') openConsent(true);
+    else if (a === 'open') { $('cbMain').hidden = true; $('cbOpts').hidden = false; }
+    else if (a === 'back') { $('cbOpts').hidden = true; $('cbMain').hidden = false; }
+    else if (a === 'allow') applyConsent(true, true);
+    else if (a === 'deny') applyConsent(false, false);
+    else if (a === 'save') applyConsent($('cbAn').checked, $('cbAd').checked);
+  });
+  if (!local.get('attn.consent', null)) openConsent(false);
   /* ---------- 회원가입(체험용): 입력값은 서버로 보내지 않고 이 창(sessionStorage)에만 보관 ---------- */
   const ags = [...document.querySelectorAll('.ag')];
   $('agAll').onchange = (e) => ags.forEach((c) => { c.checked = e.target.checked; });
