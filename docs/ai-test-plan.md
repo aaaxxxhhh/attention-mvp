@@ -65,6 +65,6 @@
 | 노션 D6 검색광고 기획안·전환 설계 페이지 | 완료 · 2026-12-23 |
 | feat/my-attention → main 병합·배포 | 완료 · 2026-12-22(c09fa79) |
 | 회원가입·구매 문의 안내 창·디자인 규칙 v0.7 배포 | 완료 · 2026-12-23(7794679). 시안: [피그마 파일](https://www.figma.com/design/BRhCtkDQNCLlHSleH95C2z) |
-| GA4에 notify_signup 수신 확인·주요 이벤트 지정 여부 결정 | 수신 확인 완료 · 2026-12-23 실제 사이트 실시간 보고서에서 inquire_purchase·marketing_opt_in·notify_signup 각 1건(is_test). 주요 이벤트 지정은 결정 대기 |
+| GA4에 notify_signup 수신 확인·주요 이벤트 지정 여부 결정 | 수신 확인 완료 · 2026-12-23 실제 사이트 실시간 보고서에서 inquire_purchase·marketing_opt_in·notify_signup 각 1건(is_test). notify_signup 주요 이벤트 지정 결정(2026-12-23) · GA4 관리 이벤트 목록에 아직 표시되지 않아 12/24 별표 지정 |
 | 백로그 16 동의 배너 | 완료 · 2026-12-23 배포. 기본값 A안(고르기 전 분석 허용·광고는 12/30부터), [거부]·[허용] 같은 모양, 항목별 선택(사이트 개선·광고) 기본 꺼짐, 맨 아래 '쿠키 설정'. 로컬에서 기본값·저장·다시 열기·consent update·Clarity consentv2 확인 |
 
