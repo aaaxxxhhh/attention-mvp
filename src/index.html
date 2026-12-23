@@ -208,7 +208,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
 <section class="block" id="cResult" hidden>
 <p class="mono">추천 결과</p>
-<div class="row" style="margin-top:10px;gap:8px"><span class="badge key" id="cBadge"></span><span class="badge line">큐레이터 선정 작품 안에서 추천</span></div>
+<div class="row" style="margin-top:10px;gap:8px"><span class="badge key" id="cBadge"></span></div>
 <h2 class="h1" style="font-size:clamp(26px,4.4vw,40px)" id="cSummary"></h2>
 <div class="panel"><p class="mono" style="margin:0">고르신 작품의 공통점 3가지</p><ol class="points" id="cPoints"></ol></div>
 <div class="fb" id="cFb" hidden><b>AI 추천을 불러오지 못했어요</b><p class="hint">고르신 취향은 그대로 있어요. 그동안 고르신 작품과 재료·주제가 같은 작품을 먼저 보여 드려요.</p><div class="row" style="margin-top:12px"><button class="pill" id="cRetry2">AI 추천 다시 받기</button></div></div>
@@ -237,7 +237,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <p class="hint">MVP 체험용이라 이메일·비밀번호 없이 바로 들어가요. 담은 작품은 이 브라우저 창을 닫기 전까지 보관돼요.</p>
 <div class="row" style="margin-top:16px"><button class="pill" id="loginGo">체험 계정으로 로그인하기</button><a class="txt" href="#/" id="loginBack">로그인하지 않고 둘러보기 →</a></div>
 </div>
-<p class="hint" style="margin-top:20px">아직 회원이 아니신가요? <a class="txt" href="#/signup">회원가입 →</a></p>
+<p class="hint" style="margin-top:20px">아직 회원이 아니신가요? <a class="txt" href="#/signup">회원가입</a></p>
 </section>
 </div>
 </div>
@@ -257,12 +257,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <legend class="vh">약관 동의</legend>
 <label class="ck all"><input type="checkbox" id="agAll"> 전체 동의하기</label>
 <label class="ck"><input type="checkbox" class="ag" data-req="1" id="ag14"> [필수] 만 14세 이상이에요</label>
-<label class="ck"><input type="checkbox" class="ag" data-req="1" id="agPriv"> [필수] 개인정보 수집·이용에 동의해요 <a class="txt" href="#/privacy" data-to="p1">내용 보기 →</a></label>
-<label class="ck"><input type="checkbox" class="ag" id="agMkt"> [선택] 서비스 안내·마케팅 정보를 이메일로 받을게요 <a class="txt" href="#/privacy" data-to="p1">내용 보기 →</a></label>
+<label class="ck"><input type="checkbox" class="ag" data-req="1" id="agPriv"> [필수] 개인정보 수집·이용에 동의해요 <a class="txt" href="#/privacy" data-to="p1">내용 보기</a></label>
+<label class="ck"><input type="checkbox" class="ag" id="agMkt"> [선택] 서비스 안내·마케팅 정보를 이메일로 받을게요 <a class="txt" href="#/privacy" data-to="p1">내용 보기</a></label>
 <p class="hint">선택 항목은 동의하지 않아도 가입할 수 있고, 마이페이지에서 언제든 바꿀 수 있어요.</p>
 </fieldset>
 <p class="hint err" id="suErr" role="alert" hidden></p>
-<div class="row" style="margin-top:20px"><button class="pill" type="submit" id="suGo">가입하고 시작하기</button><a class="txt" href="#/login">이미 회원이에요 →</a></div>
+<div class="row" style="margin-top:20px"><button class="pill" type="submit" id="suGo">가입하고 시작하기</button><a class="txt" href="#/login">이미 회원이에요</a></div>
 <p class="hint">MVP 체험 버전이라 입력한 정보는 서버로 보내지 않고 이 브라우저 창에만 잠시 보관돼요. 실제 가입은 정식 출시 때 열려요.</p>
 </form>
 </section>
@@ -492,7 +492,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 </div>
 
 <div class="onview" id="onView" role="dialog" aria-modal="true" aria-label="마이 어텐션 ON" tabindex="-1" hidden><div id="onArt"></div><span class="onhint" id="onHint" hidden></span></div>
-<div class="oneview" id="oneView" role="dialog" aria-modal="true" aria-labelledby="oneTitle" tabindex="-1" hidden><div class="onebox"><button type="button" class="oneclose" id="oneClose" aria-label="닫기">×</button><div class="onestage" id="oneStage"></div><div class="oneinfo" id="oneInfo"></div></div></div>
+<div class="oneview" id="oneView" role="dialog" aria-modal="true" aria-labelledby="oneTitle" tabindex="-1" hidden><div class="onebox"><div class="onebar"><button type="button" class="oneclose" id="oneClose" aria-label="닫기">×</button></div><div class="onestage" id="oneStage"></div><div class="oneinfo" id="oneInfo"></div></div></div>
+<div class="inqlayer" id="inqLayer" hidden><div class="inqcard" role="dialog" aria-modal="true" aria-labelledby="inqT"></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <footer>
