@@ -47,11 +47,11 @@
   }
   function route() {
     const v = (location.hash.replace('#/', '') || 'home').split('?')[0];
-    let view = ['home', 'artist', 'taste', 'login', 'my', 'privacy', 'attention', 'custom'].includes(v) ? v : 'home';
+    let view = ['home', 'artist', 'taste', 'login', 'signup', 'my', 'privacy', 'attention', 'custom'].includes(v) ? v : 'home';
     if (['my', 'attention', 'custom'].includes(view) && !auth.on) { loginBack = view === 'my' ? '#/my' : '#/attention'; loginY = 0; location.replace('#/login'); return; }
     if (view === 'custom' && !openCustom()) { location.replace('#/attention'); return; }
     if (view === 'attention') renderAttn();
-    if (view === 'login' && auth.on) { location.replace('#/my'); return; }
+    if ((view === 'login' || view === 'signup') && auth.on) { location.replace('#/my'); return; }
     if (view === 'artist') trackView('draft');
     if (view === 'taste') trackView('recommend');
     document.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== view; });
@@ -163,8 +163,38 @@
     restoreY = loginY; location.hash = back;
     if (added) saveNotice(); else toast('로그인했어요', 2400);
   };
+  /* ---------- 구매 문의(준비 중): 로그인한 사람에게만 버튼 표시, 누르면 오픈 안내 메일 약속 ---------- */
+  const maskEmail = (m) => { const [u, d] = m.split('@'); return `${u.slice(0, 1)}***@${d}`; };
+  function inqHtml() {
+    const em = store.get('attn.email', null), mkt = store.get('attn.mkt', false);
+    if (!em) return '<p>구매 문의는 지금 준비 중이에요. 회원가입을 하면 문의를 받을 수 있게 됐을 때 이메일로 안내해 드려요.</p><a class="txt" href="#/signup">회원가입 →</a>';
+    return `<p>구매 문의는 지금 준비 중이에요. 문의를 받을 수 있게 되면 회원가입 시 입력한 이메일 주소(${esc(maskEmail(em))})로 안내 메일을 보내 드릴게요.</p>`
+      + (mkt ? '' : '<p class="hint">안내 메일을 받으려면 [선택] 서비스 안내 메일 수신 동의가 필요해요.</p><button type="button" class="pill xs" data-inqok>동의하고 안내 받기</button>')
+      + '<p class="hint">체험 버전에서는 메일이 실제로 발송되지 않아요.</p>';
+  }
+  document.addEventListener('click', (e) => {
+    const q = e.target.closest('[data-inq]');
+    if (q) { const box = $('inqBox'); box.innerHTML = inqHtml(); box.hidden = false; track('inquire_purchase', { item_id: q.dataset.inq, source: 'one_view', marketing_opt_in: store.get('attn.mkt', false) ? 'yes' : 'no' }); return; }
+    if (e.target.closest('[data-inqok]')) { store.set('attn.mkt', true); $('inqBox').innerHTML = inqHtml(); track('marketing_opt_in', { source: 'purchase_inquiry' }); toast('서비스 안내 메일 수신에 동의했어요', 2400); }
+  });
+  /* ---------- 회원가입(체험용): 입력값은 서버로 보내지 않고 이 창(sessionStorage)에만 보관 ---------- */
+  const ags = [...document.querySelectorAll('.ag')];
+  $('agAll').onchange = (e) => ags.forEach((c) => { c.checked = e.target.checked; });
+  ags.forEach((c) => { c.onchange = () => { $('agAll').checked = ags.every((x) => x.checked); }; });
+  $('suForm').onsubmit = (e) => {
+    e.preventDefault();
+    const em = $('suEmail').value.trim(), pw = $('suPw').value, err = (m) => { $('suErr').textContent = m; $('suErr').hidden = false; };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return err('이메일 주소를 다시 확인해 주세요.');
+    if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) return err('비밀번호는 영문과 숫자를 섞어 8자 이상으로 만들어 주세요.');
+    if (pw !== $('suPw2').value) return err('비밀번호 확인이 일치하지 않아요.');
+    if (ags.some((c) => c.dataset.req && !c.checked)) return err('[필수] 항목에 동의해야 가입할 수 있어요.');
+    $('suErr').hidden = true;
+    store.set('attn.email', em); store.set('attn.mkt', $('agMkt').checked);
+    track('sign_up', { method: 'email', marketing_opt_in: $('agMkt').checked ? 'yes' : 'no' });
+    $('suForm').reset(); $('loginGo').click();
+  };
   $('loginBack').onclick = (e) => { e.preventDefault(); pendingKey = null; restoreY = loginY; location.hash = loginBack && loginBack !== '#/login' ? loginBack : '#/'; };
-  $('logout').onclick = () => { auth.on = false; persist(); syncEars(); syncNav(); location.hash = '#/'; toast('로그아웃했어요'); };
+  $('logout').onclick = () => { auth.on = false; store.set('attn.email', null); store.set('attn.mkt', false); persist(); syncEars(); syncNav(); location.hash = '#/'; toast('로그아웃했어요'); };
   /* ---------- 마이 어텐션: 보관함 · 액자 커스텀 · ON(전체 화면) ---------- */
   // 액자 커스텀: 액자·매트·매트 종이·벽 색을 각각 고름. 하나를 고르면 그 항목만 바뀜
   // 액자 폭·매트 여백은 작품 높이에 대한 비율(실제 액자처럼 작품이 커지면 함께 커짐). 매트 종이는 매트에만 적용(작품 이미지는 그대로)
@@ -391,6 +421,7 @@
     if (surf) { surf.classList.add('oneart'); surf.insertAdjacentHTML('beforeend', earHtml(oneK, w.title)); }
     $('oneInfo').innerHTML = `${cur ? '<p class="wsel">큐레이터 선정<i class="rdot" aria-hidden="true"></i></p>' : ''}<p class="wa">${esc(w.artist)}</p><h2 class="wt" id="oneTitle">${esc(w.title)}</h2>`
       + `<p class="wm">${esc(w.medium)}<br>${esc(w.size)}${w.hm ? ' · Human Made' : ''}</p><p class="wp">${esc(w.price)}</p>`
+      + (auth.on ? `<button type="button" class="txt inq" data-inq="${esc(oneK)}">구매 문의하기 →</button><div class="inqbox" id="inqBox" hidden></div>` : '')
       + `<div class="oacts">${saveBtn({ key: oneK, title: w.title })}${on ? `<button type="button" class="pill sm pill-on" data-on="${esc(oneK)}">마이 어텐션 ON</button><a class="txt" href="#/custom?k=${encodeURIComponent(oneK)}">액자 커스텀 →</a>` : ''}<a class="txt" href="#/taste">비슷한 작품 추천받기 →</a></div>`;
   }
   function openOne(k, src) {

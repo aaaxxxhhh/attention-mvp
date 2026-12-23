@@ -237,11 +237,38 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <p class="hint">MVP 체험용이라 이메일·비밀번호 없이 바로 들어가요. 담은 작품은 이 브라우저 창을 닫기 전까지 보관돼요.</p>
 <div class="row" style="margin-top:16px"><button class="pill" id="loginGo">체험 계정으로 로그인하기</button><a class="txt" href="#/" id="loginBack">로그인하지 않고 둘러보기 →</a></div>
 </div>
+<p class="hint" style="margin-top:20px">아직 회원이 아니신가요? <a class="txt" href="#/signup">회원가입 →</a></p>
 </section>
 </div>
 </div>
 
 <!-- 마이페이지 -->
+<!-- 회원가입(체험용: 입력값은 서버로 보내지 않음) -->
+<div id="v-signup" data-view="signup" hidden>
+<div class="wrap">
+<section class="block narrow">
+<p class="mono">회원가입</p>
+<h2 class="h1" style="font-size:clamp(28px,4.6vw,44px)">이메일로 가입하고<br>마음에 둔 작품을 모아 보세요</h2>
+<form id="suForm" novalidate>
+<label class="f">이메일 <span class="req">[필수]</span><input class="in" id="suEmail" type="email" autocomplete="email" placeholder="예) name@example.com"></label>
+<label class="f">비밀번호 <span class="req">[필수]</span><input class="in" id="suPw" type="password" autocomplete="new-password" placeholder="영문과 숫자를 섞어 8자 이상"></label>
+<label class="f">비밀번호 확인 <span class="req">[필수]</span><input class="in" id="suPw2" type="password" autocomplete="new-password" placeholder="비밀번호를 한 번 더 입력해 주세요"></label>
+<fieldset class="agree">
+<legend class="vh">약관 동의</legend>
+<label class="ck all"><input type="checkbox" id="agAll"> 전체 동의하기</label>
+<label class="ck"><input type="checkbox" class="ag" data-req="1" id="ag14"> [필수] 만 14세 이상이에요</label>
+<label class="ck"><input type="checkbox" class="ag" data-req="1" id="agPriv"> [필수] 개인정보 수집·이용에 동의해요 <a class="txt" href="#/privacy" data-to="p1">내용 보기 →</a></label>
+<label class="ck"><input type="checkbox" class="ag" id="agMkt"> [선택] 서비스 안내·마케팅 정보를 이메일로 받을게요 <a class="txt" href="#/privacy" data-to="p1">내용 보기 →</a></label>
+<p class="hint">선택 항목은 동의하지 않아도 가입할 수 있고, 마이페이지에서 언제든 바꿀 수 있어요.</p>
+</fieldset>
+<p class="hint err" id="suErr" role="alert" hidden></p>
+<div class="row" style="margin-top:20px"><button class="pill" type="submit" id="suGo">가입하고 시작하기</button><a class="txt" href="#/login">이미 회원이에요 →</a></div>
+<p class="hint">MVP 체험 버전이라 입력한 정보는 서버로 보내지 않고 이 브라우저 창에만 잠시 보관돼요. 실제 가입은 정식 출시 때 열려요.</p>
+</form>
+</section>
+</div>
+</div>
+
 <div id="v-my" data-view="my" hidden>
 <div class="wrap">
 <section class="block">
@@ -295,6 +322,11 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <dd><b>이용 목적</b>회원 식별, 로그인, 서비스 공지</dd>
 <dd><b>처리 항목</b>[필수] 이메일, 비밀번호(암호화해 저장)</dd>
 <dd><b>보유 기간</b>회원 탈퇴 시까지</dd></dl>
+<dl><dt>[선택] 서비스 안내 및 마케팅 (2026년 12월 30일부터)</dt>
+<dd><b>이용 목적</b>새 기능(구매 문의 등) 오픈 안내, 이벤트·혜택 등 광고성 정보 전달, 맞춤형 작품 추천, 서비스 이용 통계·분석을 통한 새 서비스 개발</dd>
+<dd><b>처리 항목</b>이메일, 서비스 이용 기록(담은 작품, 구매 문의 요청 작품 포함), 쿠키·광고 식별자</dd>
+<dd><b>보유 기간</b>동의 철회 또는 회원 탈퇴 시까지</dd>
+<dd><b>동의 거부</b>동의하지 않아도 회원가입과 서비스 이용에는 제한이 없어요. 다만 오픈 안내·혜택 메일을 받을 수 없어요.</dd></dl>
 <dl><dt>고객</dt>
 <dd><b>이용 목적</b>마이 어텐션(담은 작품) 보관, 취향에 맞는 작품 추천</dd>
 <dd><b>처리 항목</b>담은 작품 목록, 액자 설정(액자·매트·종이 질감·벽 색), 취향 진단에서 고른 작품·재료·예산·장소, 이미 가진 작품 선택값</dd>
@@ -422,7 +454,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 </ul>
 
 <h3 id="p11">11. 처리방침의 변경</h3>
-<p>이 처리방침은 2026년 12월 30일부터 적용돼요. 2026년 12월 23일에 미리 알렸으며, 바뀐 내용은 Google 광고를 통한 광고 성과 측정과 맞춤형 광고 추가(1·4·5항)예요. 내용이 바뀌면 시행 7일 전에, 작가님·고객님의 권리에 중요한 변경은 30일 전에 이 페이지에서 알려 드려요.</p>
+<p>이 처리방침은 2026년 12월 30일부터 적용돼요. 2026년 12월 23일에 미리 알렸으며, 바뀐 내용은 Google 광고를 통한 광고 성과 측정과 맞춤형 광고 추가(1·4·5항), [선택] 서비스 안내 및 마케팅 항목 추가(1항)예요. 내용이 바뀌면 시행 7일 전에, 작가님·고객님의 권리에 중요한 변경은 30일 전에 이 페이지에서 알려 드려요.</p>
 </article>
 </div>
 </div>

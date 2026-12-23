@@ -432,3 +432,16 @@ body.on-lock { overflow: hidden; }
 .rgrid .wl.show { display: block; position: static; padding-top: 12px; pointer-events: auto; }
 .rgrid .it:hover .cardw::before { opacity: 1; }
 .wr { margin-top: 6px !important; font-size: 13px; color: var(--ink); line-height: 1.55; }
+
+/* 회원가입 · 구매 문의 */
+.req { color: var(--sub); font-weight: 400; font-size: 13px; }
+.agree { border: 1px solid var(--line); padding: 16px 20px; margin: 24px 0 0; }
+.ck { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; font-size: 15px; margin: 10px 0 0; cursor: pointer; }
+.ck input { margin: 0; transform: translateY(2px); accent-color: var(--ink); }
+.ck.all { font-weight: 600; margin: 0 0 4px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.ck .txt { font-size: 13px; margin-left: auto; }
+.hint.err { color: var(--mine); }
+.oneinfo .inq { margin-top: 12px; padding: 0; background: none; border: 0; cursor: pointer; font: inherit; font-size: 14px; }
+.inqbox { margin-top: 12px; padding: 14px 16px; border: 1px solid var(--line); background: var(--sf); font-size: 14px; }
+.inqbox p { margin: 0; }
+.inqbox .pill { margin-top: 10px; }
