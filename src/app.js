@@ -14,7 +14,7 @@
   /* ---------- 측정: dataLayer 이벤트 (AI 지표 정의서·이벤트 추적 계획서 v1) ---------- */
   // 이름·이메일·답변 원문·소개글 원문은 보내지 않음. 이벤트 이름은 영어 소문자+밑줄, 값은 매개변수로만 보냄
   // 매개변수는 매번 전부 다시 넣어(빈 값은 undefined) 이전 이벤트 값이 남지 않게 함
-  const PARAMS = ['feature', 'user_type', 'input_count', 'result_source', 'latency_ms', 'item_count', 'text_type', 'use_type', 'was_edited', 'item_id', 'source', 'error_type', 'preset', 'duration_sec', 'display_mode', 'orientation', 'ecommerce'];
+  const PARAMS = ['feature', 'user_type', 'input_count', 'result_source', 'latency_ms', 'item_count', 'text_type', 'use_type', 'was_edited', 'item_id', 'ui_from', 'error_type', 'preset', 'duration_sec', 'display_mode', 'orientation', 'ecommerce'];
   const ss = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch { /* 저장 불가 환경 */ } } };
   if (/[?&]test=1(&|$)/.test(location.search)) ss.set('attn.test', '1'); // 내부 점검: 주소 뒤에 ?test=1을 붙이면 이 창에서는 테스트로 기록
   function track(event, params = {}) {
@@ -45,6 +45,7 @@
     clearTimeout(toastT); $('toast').innerHTML = html; $('toast').hidden = false;
     toastT = setTimeout(() => { $('toast').hidden = true; }, ms);
   }
+  let scrT = 0;
   function route() {
     const v = (location.hash.replace('#/', '') || 'home').split('?')[0];
     let view = ['home', 'artist', 'taste', 'login', 'signup', 'my', 'privacy', 'attention', 'custom'].includes(v) ? v : 'home';
@@ -59,6 +60,8 @@
     showDisc(view === 'artist' && !$('aResult').hidden ? 'artist' : view === 'taste' && !$('cResult').hidden ? 'taste' : null);
     const y = restoreY; restoreY = null;
     window.scrollTo(0, y ?? 0);
+    // Clarity는 해시 화면을 같은 주소(/)로 묶으므로 화면 이름을 맞춤 태그로 보냄(열 지도 필터 → 맞춤 태그 screen)
+    clearTimeout(scrT); scrT = setTimeout(() => { if (window.clarity) window.clarity('set', 'screen', view); }, 500);
   }
   let restoreY = null;
   window.addEventListener('hashchange', route);
@@ -121,7 +124,7 @@
   function trackSave(k) {
     const w = ITEMS[k] || {}, source = k[0] === 'r' ? 'recommend' : 'home', value = won(w.price);
     (window.dataLayer = window.dataLayer || []).push({ ecommerce: null });
-    track('add_to_wishlist', { item_id: k, source, ecommerce: { currency: 'KRW', value, items: [{ item_id: k, item_name: w.title || k, item_brand: w.artist, item_list_id: source, price: value, quantity: 1 }] } });
+    track('add_to_wishlist', { item_id: k, ui_from: source, ecommerce: { currency: 'KRW', value, items: [{ item_id: k, item_name: w.title || k, item_brand: w.artist, item_list_id: source, price: value, quantity: 1 }] } });
   }
   function goLogin() { loginBack = location.hash || '#/'; loginY = window.scrollY; location.hash = '#/login'; }
   document.addEventListener('click', (e) => {
@@ -140,7 +143,7 @@
     persist(); syncEars(k); syncNav();
     if (on) { trackSave(k); saveNotice(); }
     else {
-      track('remove_from_wishlist', { item_id: k, source: b.closest('#v-attention') ? 'my_attention' : k[0] === 'r' ? 'recommend' : 'home' });
+      track('remove_from_wishlist', { item_id: k, ui_from: b.closest('#v-attention') ? 'my_attention' : k[0] === 'r' ? 'recommend' : 'home' });
       toast('마이 어텐션에서 뺐어요', 2400);
     }
     if (!$('v-attention').hidden) renderAttn();
@@ -153,7 +156,7 @@
     const n = local.get('attn.saveNotice', 0); local.set('attn.saveNotice', n + 1);
     toast(`<a class="tlink" href="#/attention" data-notice><b>마이 어텐션 +1</b>${n < 3 ? '<span>상단 마이 어텐션에서 내 화면에 작품을 띄워 볼 수 있어요</span>' : ''}</a>`, n < 3 ? 4000 : 2400);
   }
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-notice]')) { track('notice_click', { source: 'save_toast' }); $('toast').hidden = true; } });
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-notice]')) { track('notice_click', { ui_from: 'save_toast' }); $('toast').hidden = true; } });
   $('navLogin').addEventListener('click', (e) => { e.preventDefault(); goLogin(); });
   $('loginGo').onclick = () => {
     auth.on = true;
@@ -186,12 +189,12 @@
   function closeInq() { if ($('inqLayer').hidden) return false; $('inqLayer').hidden = true; inqKey = null; const b = document.querySelector('#oneInfo [data-inq]'); if (b) b.focus({ preventScroll: true }); return true; }
   document.addEventListener('click', (e) => {
     const q = e.target.closest('[data-inq]');
-    if (q) { track('inquire_purchase', { item_id: q.dataset.inq, source: 'one_view', marketing_opt_in: store.get('attn.mkt', false) ? 'yes' : 'no' }); openInq(q.dataset.inq); return; }
+    if (q) { track('inquire_purchase', { item_id: q.dataset.inq, ui_from: 'one_view', marketing_opt_in: store.get('attn.mkt', false) ? 'yes' : 'no' }); openInq(q.dataset.inq); return; }
     if (e.target.closest('[data-inqclose]') || e.target === $('inqLayer')) { closeInq(); return; }
     if (e.target.closest('[data-inqgo]') && inqKey) {
-      if (!store.get('attn.mkt', false)) { store.set('attn.mkt', true); track('marketing_opt_in', { source: 'purchase_inquiry' }); }
+      if (!store.get('attn.mkt', false)) { store.set('attn.mkt', true); track('marketing_opt_in', { ui_from: 'purchase_inquiry' }); }
       const l = inqList(); if (!l.includes(inqKey)) store.set('attn.inq', [...l, inqKey]);
-      track('notify_signup', { item_id: inqKey, source: 'one_view' });
+      track('notify_signup', { item_id: inqKey, ui_from: 'one_view' });
       $('inqLayer').hidden = true; inqKey = null; if (oneK) drawOne();
       const d = document.querySelector('#oneInfo .pill.done'); if (d) d.focus({ preventScroll: true });
     }
@@ -329,7 +332,7 @@
     const c = cfgOf(curK), key = b.dataset.opt; if (c[key] === b.dataset.val) return;
     c[key] = b.dataset.val;
     const all = store.get('attn.preset', {}); all[curK] = c; store.set('attn.preset', all);
-    track('frame_customize', { item_id: curK, preset: c.frame, source: key });
+    track('frame_customize', { item_id: curK, preset: c.frame, ui_from: key });
     drawCustom();
   });
   $('cOn').onclick = () => { if (curK) showOn(curK); };
@@ -353,7 +356,7 @@
     onState = { k, preset: pid, t: Date.now() };
     // 브라우저 전체 화면 기능은 쓰지 않음(크롬이 화면 위에 사이트 주소 안내를 띄우기 때문). 창 안을 꽉 채우는 화면 덮개로 보여 줌
     const src = location.hash.startsWith('#/custom') ? 'custom' : oneK ? 'home' : 'my_attention';
-    track('my_attention_on', { item_id: k, preset: pid, source: src, display_mode: 'in_app', orientation: innerWidth >= innerHeight ? 'landscape' : 'portrait' });
+    track('my_attention_on', { item_id: k, preset: pid, ui_from: src, display_mode: 'in_app', orientation: innerWidth >= innerHeight ? 'landscape' : 'portrait' });
   }
   function hideOn() {
     if (!onState) return;
@@ -409,7 +412,7 @@
   $('heroPrev').onclick = () => heroGo(-1);
   $('heroNext').onclick = () => heroGo(1);
   $('heroBars').addEventListener('click', (e) => { const b = e.target.closest('[data-bar]'); if (b) { heroI = Number(b.dataset.bar); drawHero(); } });
-  $('hero').addEventListener('click', (e) => { const a = e.target.closest('[data-hero]'); if (a) track('select_promotion', { source: 'hero_' + a.dataset.hero }); });
+  $('hero').addEventListener('click', (e) => { const a = e.target.closest('[data-hero]'); if (a) track('select_promotion', { ui_from: 'hero_' + a.dataset.hero }); });
   let tx = null;
   $('hero').addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
   $('hero').addEventListener('touchend', (e) => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(dx) > 50) heroGo(dx < 0 ? 1 : -1); });
@@ -481,7 +484,7 @@
     if (!ITEMS[k]) return;
     oneK = k; oneSrc = src; drawOne();
     $('oneView').hidden = false; document.body.classList.add('one-lock'); $('oneView').focus({ preventScroll: true });
-    track('view_item', { item_id: k, source: src === 'cur' ? 'home_curator' : src === 'all' ? 'home_all' : 'recommend' });
+    track('view_item', { item_id: k, ui_from: src === 'cur' ? 'home_curator' : src === 'all' ? 'home_all' : 'recommend' });
   }
   function closeOne() { if ($('oneView').hidden) return; $('oneView').hidden = true; oneK = null; document.body.classList.remove('one-lock'); }
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-one]'); if (b) openOne(b.dataset.one, b.dataset.src); });
@@ -503,7 +506,7 @@
       : '<span class="hint" style="margin:0">소개된 작품을 모두 둘러보셨어요. <a href="#/taste" style="text-decoration:underline">취향 진단으로 나에게 꼭 맞는 작품을 찾아보세요 →</a></span>';
   }
   const allGal = gallery($('galAll'), () => sortedAll().slice(0, allCount), 'all');
-  $('allSort').onchange = (e) => { sortBy = e.target.value; allCount = 12; allGal.reset(); track('sort_select', { source: sortBy }); };
+  $('allSort').onchange = (e) => { sortBy = e.target.value; allCount = 12; allGal.reset(); track('sort_select', { ui_from: sortBy }); };
   const io = new IntersectionObserver((ents) => {
     if (!ents[0].isIntersecting || loading || allCount >= ALL_MAX || $('v-home').hidden) return;
     loading = true;
@@ -628,7 +631,7 @@
   $('iSend').onclick = sendAnswer;
   $('iAns').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) sendAnswer(); });
   $('iSkip').onclick = () => {
-    track('question_skip', { feature: 'draft', user_type: 'artist', source: iv.depth === 0 ? 'base' : 'followup' });
+    track('question_skip', { feature: 'draft', user_type: 'artist', ui_from: iv.depth === 0 ? 'base' : 'followup' });
     if (iv.done || iv.t >= QS.length - 1 && iv.depth > 0 && iv.cur.startsWith('빠뜨린')) { finishInterview(); return; }
     nextTheme();
   };

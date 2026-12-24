@@ -21,6 +21,7 @@ Claude Code가 이 저장소에서 작업할 때 따르는 규칙. 작성 aaa.at
 7. 검색 등록: `src/google6d91866e4a64b74a.html`은 Search Console 소유권 확인 파일이라 지우지 않음. 출시 준비 중에는 `index.html`의 noindex 줄을 유지하고, 모든 페이지 설계가 끝나면 noindex 줄 삭제 → `src/sitemap.xml` 추가 → Search Console 사이트맵 제출·홈 URL 검사 순서로 진행. `robots.txt`의 AI 학습 수집 거부는 유지.
 8. 측정 동의: `index.html` 첫 스크립트가 동의 기본값을 정함. 분석은 허용, 광고 3종(ad_storage·ad_user_data·ad_personalization)은 처리방침 시행일 2026-12-30 0시(KST)부터 허용, `?test=1`은 미리 허용. 동의 배너(첫 방문 1회, 맨 아래 '쿠키 설정'으로 다시 열기)에서 고른 값은 localStorage `attn.consent`(an=사이트 개선, ad=광고)에 저장하고 gtag consent update·Clarity consentv2로 알림. 거부 시 `clarity('consent', false)`로 Clarity 쿠키 삭제. 광고 태그를 새로 켜거나(Meta 픽셀은 GTM에서 일시중지) 수집 범위를 바꾸면 처리방침 1·4·5·11항을 먼저 고치고 시행 7일 전에 알림.
 9. UTM: `docs/utm-links.md` 규칙(DAY 7 교안 기준)만 사용. medium은 social·paid_social·referral·cpc·email만, campaign=활동 단위, content=위치·소재.
+10. 측정 범위·이름(2026-12-24): GTM은 실제 주소(attention-mvp-seven.vercel.app)에서만 실행(미리보기·로컬 방문은 GA4·Clarity 미수집). 이벤트 매개변수에 `source`·`medium`·`campaign`처럼 GA4 유입 출처 이름을 쓰지 않음(유입 출처를 덮어써 Unassigned 발생) → 화면·위치 구분은 `ui_from`. 화면이 바뀌면 Clarity 맞춤 태그 `screen`(home·taste·artist·privacy 등)을 보냄(열 지도는 필터 → 맞춤 태그로 화면별 확인).
 
 ## 디자인 토큰 v0.6 (2026-12-22 브랜드 시안 v4 확정)
 - 배경 #F9F9F6 · 글자 #1F1D1C · 보조 #66665F · 선 #E6E6E1 / #D8D6D0 · 모래색 띠 #F2EEE6

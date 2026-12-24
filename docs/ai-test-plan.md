@@ -46,13 +46,14 @@
 | 구분 · 이벤트 | 확인 내용 |
 | --- | --- |
 | followup_view | result_source(ai·fallback), item_count(꼬리 질문 순서) 수집 |
-| question_skip | source(base·followup) 수집 |
+| question_skip | ui_from(base·followup) 수집 |
 | interview_complete | input_count(답한 주제 수), item_count(꼬리 질문 답 수) 수집 |
 | select_promotion · view_item · sort_select | 홈 배너·한 점 보기·정렬 이벤트가 GA4까지 들어오는지(GTM 트리거 확인) |
 | sign_up | 회원가입 완료 시 method=email, marketing_opt_in(yes·no) 수집 |
-| inquire_purchase | 한 점 보기 [구매 문의하기] 클릭 시 item_id, source=one_view, marketing_opt_in 수집 |
-| marketing_opt_in | 안내 창에서 [동의하고 알림 받기] 시 source=purchase_inquiry 1회 |
-| notify_signup | 안내 창에서 알림 신청 완료 시 item_id, source=one_view 수집(2026-12-23 추가). 구매 문의 테스트 지표: inquire_purchase ÷ view_item, notify_signup ÷ inquire_purchase(목표 가설, 검증 전) |
+| inquire_purchase | 한 점 보기 [구매 문의하기] 클릭 시 item_id, ui_from=one_view, marketing_opt_in 수집 |
+| marketing_opt_in | 안내 창에서 [동의하고 알림 받기] 시 ui_from=purchase_inquiry 1회 |
+| notify_signup | 안내 창에서 알림 신청 완료 시 item_id, ui_from=one_view 수집(2026-12-23 추가). 구매 문의 테스트 지표: inquire_purchase ÷ view_item, notify_signup ÷ inquire_purchase(목표 가설, 검증 전) |
+| 측정 오류 수정(2026-12-24) | 매개변수 source → ui_from(GTM GA4 이벤트 태그·데이터 영역 변수 함께 변경), GTM은 실제 주소에서만 실행, Clarity 맞춤 태그 screen 전송. 로컬에서 ui_from 수집·source 없음·screen 태그(home·taste) 확인 |
 | 기존 AI 이벤트 | prompt_submit · response_complete · response_error · ai_result_use 유지. 2026-12-23 실시간 보고서에서 ai_feature_view·prompt_submit·response_complete 수신 확인 |
 
 ## 5. AI 외 남은 결정·작업

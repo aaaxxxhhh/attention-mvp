@@ -11,8 +11,8 @@ try{c=JSON.parse(localStorage.getItem('attn.consent'));}catch(e){}
 var an=c?(c.an?'granted':'denied'):'granted',ad=(c?c.ad:true)&&on?'granted':'denied';
 gtag('consent','default',{analytics_storage:an,ad_storage:ad,ad_user_data:ad,ad_personalization:ad});
 if(c)window.clarity('consentv2',{ad_Storage:ad,analytics_Storage:an});})();</script>
-<!-- Google Tag Manager (GTM-KRBQM5BF): 모든 측정 태그는 GTM 한 곳으로만 넣음 -->
-<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+<!-- Google Tag Manager (GTM-KRBQM5BF): 모든 측정 태그는 GTM 한 곳으로만 넣음. 실제 주소에서만 실행(Vercel 미리보기·로컬 방문은 GA4·Clarity 미수집) -->
+<script>if(location.hostname==='attention-mvp-seven.vercel.app')(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
 j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
