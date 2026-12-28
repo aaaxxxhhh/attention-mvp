@@ -794,7 +794,7 @@
   const GROUPS = [['mats', '재료별', ['유화', '수채', '사진', '한국화', '도자', '판화']], ['budgets', '예산별', null], ['places', '장소별', ['거실', '침실', '서재·작업실', '사무실']]];
   const cShow = (id) => { ['cQuiz', 'cLoad', 'cResult', 'cErrBox'].forEach((x) => { $(x).hidden = x !== id; }); showDisc(id === 'cResult' ? 'taste' : null); window.scrollTo(0, 0); };
   function renderQuiz() {
-    $('quiz').innerHTML = QUIZ.map((w) => { const k = picked.indexOf(w.id); return `<button type="button" data-w="${w.id}" aria-pressed="${k >= 0}" aria-label="${esc(w.medium + ' ' + w.subject + ' ' + w.tone)}">${art(w, 'sw')}<span class="n">${k + 1}</span><span class="tg">${esc(w.medium)} · ${esc(w.subject)} · ${esc(w.tone)}</span></button>`; }).join('');
+    $('quiz').innerHTML = QUIZ.map((w) => { const k = picked.indexOf(w.id); return `<button type="button" data-w="${w.id}" aria-pressed="${k >= 0}" aria-label="${esc((w.artist || '') + ' ' + (w.title || '') + ' ' + w.medium + ' ' + w.subject + ' ' + w.tone)}">${art(w, 'sw')}<span class="n">${k + 1}</span><span class="qi"><span class="qa">${esc(w.artist || '')}</span><span class="qt">${esc(w.title || '')}</span><span class="tg">${esc(w.mat || w.medium)}${w.year ? ' · ' + esc(w.year) : ''}</span><span class="tg">${esc(w.medium)} · ${esc(w.subject)} · ${esc(w.tone)}</span></span></button>`; }).join('');
     const left = Math.max(0, 3 - picked.length);
     $('cGo').disabled = left > 0;
     $('cCount').textContent = left ? `${left}점을 더 골라 주세요` : `${picked.length}점 골랐어요`;

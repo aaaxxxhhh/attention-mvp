@@ -207,7 +207,10 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 .quiz img.sw { aspect-ratio: 4 / 5 !important; object-fit: contain; background: #F2EEE6; padding: 8px; box-sizing: border-box; }
 .quiz .n { position: absolute; top: 6px; left: 6px; min-width: 24px; height: 24px; border-radius: 12px; background: var(--key); color: #fff; font-size: 13px; display: none; align-items: center; justify-content: center; }
 .quiz button[aria-pressed="true"] .n { display: flex; }
-.quiz .tg { display: block; font-size: 12px; color: var(--sub); padding: 4px 2px 0; }
+.quiz .qi { display: block; padding: 8px 8px 4px; }
+.quiz .qa { display: block; font-size: 13px; font-weight: 600; }
+.quiz .qt { display: block; font-family: 'Noto Serif KR', serif; font-size: 15px; line-height: 1.4; margin-top: 2px; }
+.quiz .tg { display: block; font-size: 12px; color: var(--sub); padding: 2px 0 0; }
 .opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .own .tag { font-size: 11px; color: var(--sub); margin-left: 6px; }
 .own .chip[aria-pressed="true"] .tag { color: #C8C8C2; }
