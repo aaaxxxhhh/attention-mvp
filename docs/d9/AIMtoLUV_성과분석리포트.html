@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIMtoLUV 성과 분석 리포트 · 모바일 상품 상세 이탈</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
+<style>
+:root{--ink:#1F1D1C;--sub:#66665F;--line:#E6E6E1;--sand:#F2EEE6;--key:#C8432D;--ok:#2F6B4F}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font-family:Pretendard,system-ui,sans-serif;font-size:15px;line-height:1.65;word-break:keep-all}
+.bar{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);z-index:5}.bar .in{max-width:880px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--sub)}
+.track{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}.fill{height:100%;width:0;background:var(--ink);transition:width .3s}
+main{max-width:880px;margin:0 auto;padding:28px 20px 60px}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:40px 0 12px;padding-top:8px;border-top:2px solid var(--ink)}h3{font-size:15px;margin:20px 0 8px}
+.meta{color:var(--sub);font-size:13px}.sum{background:var(--sand);border-radius:6px;padding:18px 20px;margin:20px 0}
+.sum b{display:block;font-size:17px;margin-bottom:6px}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px}.kpi .v{font-size:22px;font-weight:700}.kpi .l{font-size:12px;color:var(--sub)}
+@media(max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}}
+table{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}th{background:var(--sand);font-weight:600}td.n{font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:16px;margin:8px 0;border-bottom:1px solid var(--line)}.tabs button{background:none;border:0;padding:8px 0;font:inherit;color:var(--sub);cursor:pointer;border-bottom:2px solid transparent}.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+.fun .row{display:grid;grid-template-columns:170px 1fr 120px;gap:10px;align-items:center;margin:6px 0;font-size:14px}.fun .b{height:22px;border-radius:3px;background:var(--ink)}.fun .b.m{background:#8A857C}.fun .pair{display:flex;flex-direction:column;gap:3px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:4px;border:1px solid var(--line);color:var(--sub);margin-left:4px}.tag.h{border-color:var(--key);color:var(--key)}.tag.c{border-color:var(--ok);color:var(--ok)}
+.chk{margin:14px 0;border:1px solid var(--line);border-radius:6px;padding:10px 14px}.chk h4{margin:0 0 6px;font-size:13px;color:var(--sub)}
+.chk .it{border-top:1px solid var(--line);padding:8px 0}.chk .it:first-of-type{border-top:0}.chk label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.chk .tg{background:none;border:1px solid var(--ink);border-radius:999px;padding:1px 10px;font:inherit;font-size:12px;cursor:pointer;margin-left:24px;margin-top:4px}
+.chk .dt{display:none;margin:6px 0 0 24px;font-size:13px;color:var(--sub);background:#FAFAF8;border-radius:4px;padding:8px 10px}.chk .dt.on{display:block}
+ul{padding-left:20px;margin:6px 0}footer{margin-top:40px;font-size:12px;color:var(--sub);border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<div class="bar"><div class="in"><span>체크 포인트</span><div class="track"><div class="fill" id="fill"></div></div><span id="pct">0 / 0</span></div></div>
+<main>
+<h1>AIMtoLUV 성과 분석 리포트</h1>
+<div class="meta">모바일 상품 상세 이탈 분석 · 기간 2026-11-23~12-20(4주) · 읽는 사람 지안 대표 · 작성 PM</div>
+
+<section class="sum">
+<b>핵심 결론: 우선 개선 구간은 모바일 추천 상품 상세 → 담기(PC 대비 절반 수준). 원인은 가설 단계</b>
+<ul>
+<li>요청 사항: 가격 유지 상태에서 모바일 상품 상세 가격 하단 '용량 300 mL' 1줄 A/B 테스트 착수 승인</li>
+<li>10% 할인: 가격 부담 근거 없음, 테스트 결과 확인 후 재논의 필요</li>
+</ul>
+<div class="kpis">
+<div class="kpi"><div class="v">27.5%</div><div class="l">모바일 상세 → 담기 (36/131 방문)</div></div>
+<div class="kpi"><div class="v">50.6%</div><div class="l">PC 상세 → 담기 (42/83 방문)</div></div>
+<div class="kpi"><div class="v">19.7%</div><div class="l">모바일 용량 질문 펼침 (69/350 방문)</div></div>
+<div class="kpi"><div class="v">7.45%</div><div class="l">광고 전체 전환율 (63/846 클릭)</div></div>
+</div>
+</section>
+
+<h2>1. 단계별 이탈 및 재방문</h2>
+<div class="tabs" role="tablist">
+<button role="tab" data-f="all" aria-selected="true">전체</button><button role="tab" data-f="cmp" aria-selected="false">기기 비교</button><button role="tab" data-f="m" aria-selected="false">모바일</button><button role="tab" data-f="p" aria-selected="false">PC</button>
+</div>
+<div class="fun" id="fun"></div>
+<table><tr><th>구간</th><th>직전 → 다음</th><th>단계 전환율</th><th>이탈 방문</th></tr>
+<tr><td>추천 시작 → 추천 결과</td><td class="n">959 → 481</td><td class="n">50.2%</td><td class="n">478</td></tr>
+<tr><td>추천 결과 → 추천 상품 상세</td><td class="n">481 → 214</td><td class="n">44.5%</td><td class="n">267</td></tr>
+<tr><td>추천 상품 상세 → 담기</td><td class="n">214 → 78</td><td class="n">36.4%</td><td class="n">136</td></tr></table>
+<h3>재방문 코호트 (사람 기준 · 데이터 마감 12/20)</h3>
+<table><tr><th>첫 방문 주</th><th>시작 인원</th><th>W+1</th><th>W+2</th><th>W+3</th></tr>
+<tr><td>11/23–29</td><td class="n">235</td><td class="n">36 (15.3%)</td><td class="n">15</td><td class="n">8</td></tr>
+<tr><td>11/30–12/6</td><td class="n">262</td><td class="n">32 (12.2%)</td><td class="n">10</td><td>관찰 미완료</td></tr>
+<tr><td>12/7–13</td><td class="n">292</td><td class="n">31 (10.6%)</td><td>관찰 미완료</td><td>관찰 미완료</td></tr>
+<tr><td>12/14–20</td><td class="n">319</td><td>관찰 미완료</td><td>관찰 미완료</td><td>관찰 미완료</td></tr></table>
+<ul><li>W+1 재방문 7명 중 1명 → 9명 중 1명으로 감소. 주당 재방문 30명 남짓으로 원인 단정 불가</li></ul>
+<div class="chk"><h4>특이사항 · 체크 포인트</h4>
+<div class="it"><label><input type="checkbox"> 모바일 상세 → 담기 27.5% (36/131)</label><button class="tg">산출 기준</button><div class="dt">산출식: 담기 방문 36 ÷ 추천 상품 상세 방문 131 · 출처: ga4_events_aimtoluv.csv(F1) · 검토: 같은 방문이 select_item(ai_recommendation) 이후 add_to_cart를 기록한 경우만 집계</div></div>
+<div class="it"><label><input type="checkbox"> 추천 결과 481 방문 (기록 1,076줄 아님)</label><button class="tg">산출 기준</button><div class="dt">산출식: response_complete가 있는 고유 session_id 수 · 출처: F1 · 검토: 한 결과에 같은 시각·같은 상품 기록 2줄, 줄 수 합계 1,076은 사용 불가</div></div>
+<div class="it"><label><input type="checkbox"> 12/14 주 W+1 = 관찰 미완료 (0% 아님)</label><button class="tg">산출 기준</button><div class="dt">산출식: 첫 방문 주 다음 주의 session_start 고유 client_id ÷ 시작 인원 · 출처: C1 · 검토: 데이터 마감 12/20으로 12/21 이후 주는 미수집</div></div>
+</div>
+
+<h2>2. 화면 내 행동</h2>
+<table><tr><th>구분</th><th>PC</th><th>모바일</th></tr>
+<tr><td>상품 상세를 본 방문</td><td class="n">174</td><td class="n">350</td></tr>
+<tr><td>용량 질문을 펼친 방문</td><td class="n">9 (5.2%)</td><td class="n">69 (19.7%)</td></tr></table>
+<table><tr><th>모바일 · 펼친 뒤 행동 (69 방문)</th><th>방문</th></tr>
+<tr><td>담기</td><td class="n">8</td></tr><tr><td>기타(회원가입)</td><td class="n">1</td></tr><tr><td>목록·다른 상품으로 이동</td><td class="n">16</td></tr><tr><td>스크롤만 하고 끝남</td><td class="n">13</td></tr><tr><td>다른 행동 없이 끝남</td><td class="n">31</td></tr></table>
+<ul>
+<li>관찰 장면: D07 O2(모바일 · Instagram 광고, 용량 질문 반복 펼침 후 담기 없이 종료), O6(가격 근처 이동 후 용량 질문 펼침, 담기 없이 목록 복귀) · 장면 2건, 비율 산출 안 함</li>
+<li>제공 클릭 히트맵: /products/h01.html · PC · 지난 3일 · 13클릭 중 담기 11 · 페이지 보기 7회로 참고 증빙</li>
+</ul>
+<div class="chk"><h4>특이사항 · 체크 포인트</h4>
+<div class="it"><label><input type="checkbox"> 펼친 뒤 행동 합계 69 = 펼친 모바일 방문 69</label><button class="tg">산출 기준</button><div class="dt">산출식: 첫 faq-size 펼침 이후 행동을 담기 → 기타 → 이동 → 스크롤 → 없음 순으로 1곳만 분류, user_engagement 제외 · 출처: B1</div></div>
+<div class="it"><label><input type="checkbox"> 펼침 담기율 11.6%(8/69) vs 미펼침 13.9%(39/281)</label><button class="tg">산출 기준</button><div class="dt">산출식: 모바일 상세 방문 중 add_to_cart 방문 ÷ 해당 집단 상세 방문 · 출처: B1 · 검토: 차이 작음, 펼침 행동 자체를 원인으로 사용 불가</div></div>
+</div>
+
+<h2>3. 원인 분석</h2>
+<table><tr><th>구분</th><th>근거</th><th>상태</th></tr>
+<tr><td>가설 ① 가격 옆에서 용량 확인 어려움</td><td>모바일 펼침 19.7% vs PC 5.2%, 펼친 69 방문 중 31 무행동 종료, D07 O2·O6</td><td><span class="tag h">가설</span></td></tr>
+<tr><td>가설 ② 가격 부담</td><td>직접 근거 없음 · 가격 언급 CS 문의 미집계</td><td><span class="tag h">가설</span></td></tr>
+<tr><td>다른 가능성 · 모바일 구매 과정 전반 불편</td><td>담기 → 구매 모바일 18.4%(9/49), PC 37.5%(21/56)</td><td><span class="tag h">가설</span></td></tr>
+<tr><td>확인된 사실</td><td>추천 상품 상세 → 담기 136 방문 이탈, 모바일 27.5% · PC 50.6%</td><td><span class="tag c">확인</span></td></tr></table>
+<div class="chk"><h4>특이사항 · 체크 포인트</h4>
+<div class="it"><label><input type="checkbox"> 136 방문 이탈 원인 = 미확인 (가격 단정 불가)</label><button class="tg">산출 기준</button><div class="dt">산출식: 214 − 78 = 136 · 출처: F1·B1 · 검토: 이탈 수는 확인, 원인은 A/B 테스트·CS 문의 집계로 검증 필요</div></div>
+</div>
+
+<h2>4. 제안 및 후속 조치</h2>
+<table><tr><th>대안</th><th>장점</th><th>한계</th></tr>
+<tr><td>A · 1월 10% 할인 즉시 적용</td><td>즉시 실행 가능</td><td>주문당 마진 감소, 가격 원복 어려움, 원인 미검증</td></tr>
+<tr><td>C · 용량 1줄 A/B 테스트 (제안)</td><td>가격 유지, 가설 ① 단일 변수 검증</td><td>결과까지 모집 약 30일(최대 35일) + 관찰 7일 소요</td></tr></table>
+<table><tr><th>테스트 설계</th><th>내용</th></tr>
+<tr><td>변경</td><td>상품 상세 가격 하단 '용량 300 mL' 1줄 (A 현재, B 1줄 추가, 그 외 동일)</td></tr>
+<tr><td>대상 · 배정</td><td>첫 상품 상세 도달 고유 사용자, 1:1 무작위, 재방문 시 같은 군</td></tr>
+<tr><td>주지표</td><td>배정 후 7일 내 add_to_cart 고유 사용자 ÷ 배정 사용자 (현재 18.5% = 97/524 방문 기준)</td></tr>
+<tr><td>가드레일</td><td>담기 취소율 A 대비 +2%p 초과 시 중단, 오류 경험률 A 대비 +1%p 초과 시 중단</td></tr>
+<tr><td>표본 · 기간</td><td>그룹당 283명(목표 18.5% → 28.5%, 목표 가설·검증 전), 하루 19명 기준 모집 약 30일(최대 35일) + 관찰 7일</td></tr></table>
+<table><tr><th>담당</th><th>후속 조치</th><th>기한</th></tr>
+<tr><td>준(개발)</td><td>담기 이벤트 1회 기록 여부 확인</td><td>테스트 착수 전</td></tr>
+<tr><td>다은(CS)</td><td>가격 언급 CS 문의 건수 집계(가설 ②)</td><td>12/29 리뷰 전</td></tr>
+<tr><td>유나(디자인)</td><td>변경 화면 시안</td><td>승인 후 2일</td></tr>
+<tr><td>하린(데이터)</td><td>재방문 감소의 채널·기기별 분해</td><td>12/29 리뷰</td></tr></table>
+<div class="chk"><h4>특이사항 · 체크 포인트</h4>
+<div class="it"><label><input type="checkbox"> 그룹당 283명 · 모집 약 30일</label><button class="tg">산출 기준</button><div class="dt">산출식: 현재 전환율 18.5%, 최소 감지 효과 상대 54.05%(+10%p), 유의수준 5%·검정력 80%, 하루 상세 방문 19(524 ÷ 28일) · 출처: Easy Metric Lab A/B 테스트 표본수 계산기 · 검토: +10%p는 인원 계산용 목표 차이, 판정선 아님</div></div>
+</div>
+
+<h2>데이터 정의 및 한계</h2>
+<table><tr><th>이름표</th><th>정의</th></tr>
+<tr><td>A1</td><td>ads_aimtoluv.csv · 채널별 노출·클릭·광고비·광고 전환(장바구니에 담은 방문)·구매 금액. 광고 전체 전환율 63/846 = 7.45%, ROAS 1.51배</td></tr>
+<tr><td>F1</td><td>ga4_events_aimtoluv.csv · 같은 방문이 순서대로 간 4단계 방문 수</td></tr>
+<tr><td>C1</td><td>ga4_events_aimtoluv.csv · 첫 방문 주가 같은 사람의 주별 재방문 · 마감 12/20</td></tr>
+<tr><td>B1</td><td>ga4_events_aimtoluv.csv · 상세·용량 질문·펼친 뒤 행동 방문 수, D07 관찰 카드, 제공 히트맵</td></tr></table>
+<ul>
+<li>미확인: 가격 부담 여부, ROAS 1.51배 중 광고 덕분인 몫(증분), 12/14 주 재방문</li>
+<li>한계: 4주 합성 자료, 채널별 담기 12~29건</li>
+<li>광고 채널 담기 단위: 횟수 77 · 방문 63 · 사람 62</li>
+</ul>
+<footer>출처: AIMtoLUV 합성 데이터(ads_aimtoluv.csv · ga4_events_aimtoluv.csv), DAY 7 관찰 카드, DAY 9 제공 히트맵 · 작성 2.prov.ii</footer>
+</main>
+<script>
+(function(){
+  var F={all:[['추천 시작',959],['추천 결과',481],['추천 상품 상세',214],['담기',78]],p:[['추천 시작',321],['추천 결과',171],['추천 상품 상세',83],['담기',42]],m:[['추천 시작',638],['추천 결과',310],['추천 상품 상세',131],['담기',36]]};
+  var box=document.getElementById('fun');
+  function row(label,parts){return '<div class="row"><div>'+label+'</div><div class="pair">'+parts.map(function(p){return '<div class="b'+(p.m?' m':'')+'" style="width:'+Math.max(2,p.w)+'%"></div>';}).join('')+'</div><div>'+parts.map(function(p){return p.t;}).join(' · ')+'</div></div>';}
+  function draw(k){
+    var h='';
+    if(k==='cmp'){F.p.forEach(function(s,i){var pc=F.p[i][1],mo=F.m[i][1];h+=row(s[0],[{w:pc/F.p[0][1]*100,t:'PC '+(i?(pc/F.p[i-1][1]*100).toFixed(1)+'%':pc)},{w:mo/F.m[0][1]*100,m:1,t:'모바일 '+(i?(mo/F.m[i-1][1]*100).toFixed(1)+'%':mo)}]);});}
+    else{var d=F[k];d.forEach(function(s,i){h+=row(s[0],[{w:s[1]/d[0][1]*100,m:k==='m',t:s[1]+(i?' ('+(s[1]/d[i-1][1]*100).toFixed(1)+'%)':'')}]);});}
+    box.innerHTML=h;
+  }
+  document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.tabs button').forEach(function(x){x.setAttribute('aria-selected',x===b);});draw(b.dataset.f);};});
+  draw('all');
+  var cbs=document.querySelectorAll('.chk input');
+  function prog(){var n=0;cbs.forEach(function(c){if(c.checked)n++;});document.getElementById('fill').style.width=(n/cbs.length*100)+'%';document.getElementById('pct').textContent=n+' / '+cbs.length;}
+  cbs.forEach(function(c){c.onchange=prog;});prog();
+  document.querySelectorAll('.chk .tg').forEach(function(b){b.onclick=function(){b.nextElementSibling.classList.toggle('on');};});
+})();
+</script>
+</body>
+</html>
