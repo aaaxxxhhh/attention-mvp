@@ -102,7 +102,8 @@
   const ITEMS = {}; // 마이 어텐션에 보여 줄 작품 정보(key → 작품)
   let pendingKey = null, loginBack = '#/', loginY = 0;
   const isOn = (key) => auth.on && saved.has(key);
-  const persist = () => { store.set('attn.login', auth.on); store.set('attn.saved', [...saved]); };
+  const CL = window.cloud && window.cloud.ok ? window.cloud : null; // Firebase 연결 시에만 사용
+  const persist = () => { store.set('attn.login', auth.on); store.set('attn.saved', [...saved]); if (CL && auth.on) CL.save({ saved: [...saved] }); };
   function earHtml(key, name) {
     const on = isOn(key);
     return `<button type="button" class="ear" data-ear="${esc(key)}" data-name="${esc(name)}" aria-pressed="${on}" aria-label="${esc(name)} ${on ? '마이 어텐션에서 빼기' : '마이 어텐션에 담기'}"><span class="cut"></span><span class="fw"><span class="flap"></span></span></button>`;
@@ -158,14 +159,14 @@
   }
   document.addEventListener('click', (e) => { if (e.target.closest('[data-notice]')) { track('notice_click', { ui_from: 'save_toast' }); $('toast').hidden = true; } });
   $('navLogin').addEventListener('click', (e) => { e.preventDefault(); goLogin(); });
-  $('loginGo').onclick = () => {
-    auth.on = true;
+  function afterLogin() {
     const added = pendingKey && !saved.has(pendingKey); if (added) { saved.add(pendingKey); trackSave(pendingKey); }
     pendingKey = null; persist(); syncEars(); syncNav();
     const back = loginBack && loginBack !== '#/login' ? loginBack : '#/';
     restoreY = loginY; location.hash = back;
     if (added) saveNotice(); else toast('로그인했어요', 2400);
-  };
+  }
+  $('loginGo').onclick = () => { auth.on = true; afterLogin(); };
   /* ---------- 구매 문의(준비 중): 로그인한 사람에게만 버튼 표시, 누르면 오픈 안내 메일 약속 ---------- */
   const maskEmail = (m) => { const [u, d] = m.split('@'); return `${u.slice(0, 1)}***@${d}`; };
   const inqList = () => store.get('attn.inq', []);
@@ -174,7 +175,7 @@
     const em = store.get('attn.email', null), mkt = store.get('attn.mkt', false);
     const head = '<i class="grab" aria-hidden="true"></i><button type="button" class="oneclose inqx" data-inqclose aria-label="닫기">×</button>'
       + '<h3 id="inqT">이 작품, 문의가 열리면 <br class="mbr">바로 알려 드릴게요</h3>';
-    const tail = '<button type="button" class="later" data-inqclose>다음에 할게요</button><p class="inote">체험 버전이라 실제 메일은 발송되지 않아요.</p>';
+    const tail = `<button type="button" class="later" data-inqclose>다음에 할게요</button><p class="inote">${CL ? '테스트 기간이라 실제 메일은 발송되지 않아요.' : '체험 버전이라 실제 메일은 발송되지 않아요.'}</p>`;
     if (!em) return head + '<p class="ibd">구매 문의는 아직 준비 중이에요. <br class="dbr">회원가입하면 문의가 열리는 날 이메일로 소식을 보내 드려요.</p>'
       + '<a class="pill pill-on" href="#/signup">회원가입하고 알림 받기</a>' + tail;
     return head + `<p class="ibd">구매 문의는 아직 준비 중이에요. <br class="dbr">문의가 열리는 날, 회원가입 때 입력한 이메일(${esc(maskEmail(em))})로 소식을 보내 드려요.</p>`
@@ -194,6 +195,7 @@
     if (e.target.closest('[data-inqgo]') && inqKey) {
       if (!store.get('attn.mkt', false)) { store.set('attn.mkt', true); track('marketing_opt_in', { ui_from: 'purchase_inquiry' }); }
       const l = inqList(); if (!l.includes(inqKey)) store.set('attn.inq', [...l, inqKey]);
+      if (CL) { CL.save({ mkt: true, inq: inqList() }); CL.log('notify', { item_id: inqKey }); }
       track('notify_signup', { item_id: inqKey, ui_from: 'one_view' });
       $('inqLayer').hidden = true; inqKey = null; if (oneK) drawOne();
       const d = document.querySelector('#oneInfo .pill.done'); if (d) d.focus({ preventScroll: true });
@@ -231,7 +233,7 @@
   const ags = [...document.querySelectorAll('.ag')];
   $('agAll').onchange = (e) => ags.forEach((c) => { c.checked = e.target.checked; });
   ags.forEach((c) => { c.onchange = () => { $('agAll').checked = ags.every((x) => x.checked); }; });
-  $('suForm').onsubmit = (e) => {
+  $('suForm').onsubmit = async (e) => {
     e.preventDefault();
     const em = $('suEmail').value.trim(), pw = $('suPw').value, err = (m) => { $('suErr').textContent = m; $('suErr').hidden = false; };
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return err('이메일 주소를 다시 확인해 주세요.');
@@ -239,12 +241,57 @@
     if (pw !== $('suPw2').value) return err('비밀번호 확인이 일치하지 않아요.');
     if (ags.some((c) => c.dataset.req && !c.checked)) return err('[필수] 항목에 동의해야 가입할 수 있어요.');
     $('suErr').hidden = true;
-    store.set('attn.email', em); store.set('attn.mkt', $('agMkt').checked);
+    const mkt = $('agMkt').checked;
+    if (CL) {
+      $('suGo').disabled = true;
+      try {
+        const w = waitAuth();
+        await CL.signUp(em, pw, { mkt, agreedAt: new Date().toISOString(), agree: { age14: true, privacy: true, mkt } });
+        await w;
+      } catch (x) { $('suGo').disabled = false; return err(CL.errText(x)); }
+      $('suGo').disabled = false;
+    }
+    store.set('attn.email', em); store.set('attn.mkt', mkt);
     track('sign_up', { method: 'email', marketing_opt_in: $('agMkt').checked ? 'yes' : 'no' });
-    $('suForm').reset(); $('loginGo').click();
+    $('suForm').reset();
+    if (CL) { auth.on = true; afterLogin(); } else $('loginGo').click();
   };
-  $('loginBack').onclick = (e) => { e.preventDefault(); pendingKey = null; restoreY = loginY; location.hash = loginBack && loginBack !== '#/login' ? loginBack : '#/'; };
-  $('logout').onclick = () => { auth.on = false; store.set('attn.email', null); store.set('attn.mkt', false); persist(); syncEars(); syncNav(); location.hash = '#/'; toast('로그아웃했어요'); };
+  const leaveLogin = (e) => { e.preventDefault(); pendingKey = null; restoreY = loginY; location.hash = loginBack && loginBack !== '#/login' ? loginBack : '#/'; };
+  $('loginBack').onclick = leaveLogin;
+  document.querySelectorAll('[data-loginback]').forEach((a) => { a.onclick = leaveLogin; });
+  $('logout').onclick = () => { if (CL) CL.signOut(); auth.on = false; store.set('attn.email', null); store.set('attn.mkt', false); persist(); syncEars(); syncNav(); location.hash = '#/'; toast('로그아웃했어요'); };
+  /* ---------- Firebase 로그인·저장(사용자 테스트): 설정값이 있을 때만 켜짐 ---------- */
+  let authDone = null;
+  const waitAuth = () => new Promise((r) => { authDone = r; setTimeout(r, 8000); });
+  if (CL) {
+    $('loginForm').hidden = false; $('loginTrial').hidden = true; $('suNoteTrial').hidden = true; $('suNoteCloud').hidden = false;
+    auth.on = false; saved.clear(); persist();
+    CL.onAuth(async (u) => {
+      if (u) {
+        const d = (await CL.load().catch(() => null)) || {};
+        saved.clear(); (d.saved || []).forEach((k) => saved.add(k));
+        store.set('attn.email', u.email); store.set('attn.mkt', !!d.mkt); store.set('attn.inq', d.inq || []); store.set('attn.preset', d.presets || {});
+        auth.on = true;
+      } else {
+        auth.on = false; saved.clear();
+        store.set('attn.email', null); store.set('attn.mkt', false); store.set('attn.inq', []); store.set('attn.preset', {});
+      }
+      store.set('attn.login', auth.on); store.set('attn.saved', [...saved]);
+      $('myName').textContent = u ? u.email.split('@')[0] : '체험 계정';
+      syncEars(); syncNav(); if (oneK) drawOne();
+      if (!u && /^#\/(my|attention|custom)/.test(location.hash)) route();
+      if (authDone) { const r = authDone; authDone = null; r(); }
+    });
+    $('loginForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const em = $('liEmail').value.trim(), pw = $('liPw').value, er = $('liErr');
+      if (!em || !pw) { er.textContent = '이메일과 비밀번호를 입력해 주세요.'; er.hidden = false; return; }
+      er.hidden = true; $('liGo').disabled = true;
+      try { const w = waitAuth(); await CL.signIn(em, pw); await w; } catch (x) { er.textContent = CL.errText(x); er.hidden = false; $('liGo').disabled = false; return; }
+      $('liGo').disabled = false; $('loginForm').reset();
+      auth.on = true; afterLogin();
+    };
+  }
   /* ---------- 마이 어텐션: 보관함 · 액자 커스텀 · ON(전체 화면) ---------- */
   // 액자 커스텀: 액자·매트·매트 종이·벽 색을 각각 고름. 하나를 고르면 그 항목만 바뀜
   // 액자 폭·매트 여백은 작품 높이에 대한 비율(실제 액자처럼 작품이 커지면 함께 커짐). 매트 종이는 매트에만 적용(작품 이미지는 그대로)
@@ -331,7 +378,8 @@
     const b = e.target.closest('[data-opt]'); if (!b || b.disabled || !curK) return;
     const c = cfgOf(curK), key = b.dataset.opt; if (c[key] === b.dataset.val) return;
     c[key] = b.dataset.val;
-    const all = store.get('attn.preset', {}); all[curK] = c; store.set('attn.preset', all);
+    const all = store.get('attn.preset', {}) || {}; all[curK] = c; store.set('attn.preset', all);
+    if (CL && auth.on) CL.save({ presets: all });
     track('frame_customize', { item_id: curK, preset: c.frame, ui_from: key });
     drawCustom();
   });
@@ -672,6 +720,7 @@
       stop(); draft = d; draft.edited = { short: d.short, long: d.long }; kind = d.fallback ? 'long' : 'short'; editing = false;
       draft.source = d.fallback ? 'fallback' : 'ai'; draft.test = isTest;
       track('response_complete', { feature: 'draft', user_type: 'artist', result_source: draft.source, latency_ms: Date.now() - t0, is_test: isTest });
+      if (CL) CL.log('interview', { work: p.work, answers: p.answers, short: d.short || '', long: d.long || '', result_source: draft.source });
       d.fallback ? renderFail(d) : renderDraft();
     } catch (e) {
       stop();
@@ -794,6 +843,7 @@
       stop();
       const items = d.items || [], alt = d.alt && (d.alt.items || []).length ? d.alt : null;
       track('response_complete', { feature: 'recommend', user_type: 'customer', result_source: d.fallback ? 'fallback' : 'ai', latency_ms: Date.now() - t0, item_count: items.length + (alt ? alt.items.length : 0), is_test: isTest });
+      if (CL) CL.log('taste', { picked: [...picked], owned: [...owned], sel, items: items.map((x) => x.id || x.key || x.title || ''), summary: d.summary || '', result_source: d.fallback ? 'fallback' : 'ai' });
       cShow('cResult');
       $('cBadge').textContent = d.badge || '추천 결과';
       $('cSummary').textContent = d.empty ? '조건을 조금 넓혀 볼까요?' : (d.summary || '고르신 작품의 공통점을 찾았어요');

@@ -1,0 +1,15 @@
+rules_version = '2';
+// attention 사용자 테스트: 로그인한 본인 문서만 읽고 쓰기. 운영자는 Firebase 콘솔에서 전체 조회·내보내기
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+      match /logs/{logId} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow create: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().size() < 30;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
