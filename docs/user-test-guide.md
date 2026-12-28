@@ -4,12 +4,13 @@
 <table_of_contents/>
 ## ① 진행 개요 {toggle="true"}
 	<callout icon="🗓️" color="blue_bg">
-		1인 약 45분: 안내 5분 → 사전 질문 5분 → 과제 20분 → 사후 인터뷰 15분
+		1인 약 45분: 안내 5분 → 사전 질문 5분 → 과제 20분 → 사후 인터뷰 15분 · 참여자 7명 · 2026-12-30~
 	</callout>
 	<table header-row="true">
 	<tr><td>구분 · 항목</td><td>내용</td></tr>
 	<tr><td>목적</td><td>① 핵심 흐름(가입 → 취향 진단 → 추천 → 마이 어텐션 → 구매 문의, 작가 인터뷰 → 소개글)이 막힘 없이 되는지 확인 ② 관찰 가설 O2·O4·O6·H 검증 단서 수집</td></tr>
-	<tr><td>참여자</td><td>고객(그림 구매·관심 경험자) · 작가(작품 판매 경험 또는 의향자)</td></tr>
+	<tr><td>참여자</td><td>7명. 고객(그림 구매·관심 경험자)과 작가(작품 판매 경험 또는 의향자) 모두 포함. 참여자별로 해당하는 흐름(고객 C1~C7 / 작가 C1 + A1~A3)을 진행하고, 시간이 남으면 다른 흐름도 진행. 동시 진행해도 AI 호출 한도(10분당 200회) 안</td></tr>
+	<tr><td>테스트 링크</td><td>https://attention-mvp-seven.vercel.app/?utm_source=kakao&utm_medium=referral&utm_campaign=user_test_1230&utm_content=invite_tester</td></tr>
 	<tr><td>준비물</td><td>참여자 본인 휴대폰 또는 노트북, 테스트 링크(UTM 포함), 관찰 기록지, 녹음 동의(구두)</td></tr>
 	<tr><td>진행자 원칙</td><td>도와주지 않기(막히면 "어떻게 하실 것 같아요?"), 생각을 소리 내 말해 달라고 요청, 칭찬·유도 질문 금지</td></tr>
 	<tr><td>로그인 순서</td><td>고객·작가 모두 C1(가입·로그인)부터 진행. 로그인한 상태에서만 취향 진단·인터뷰 기록이 계정에 저장됨</td></tr>
