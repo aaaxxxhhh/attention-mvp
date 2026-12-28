@@ -122,8 +122,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <details class="iedit"><summary>내 답변 다시 보기 · 고치기</summary><div id="iEditList"></div></details>
 <div class="row">
 <button class="pill pill-on" id="aGo">이 말들로 소개글 받기</button><button class="txt" id="iMore">더 이야기하기</button>
-<!-- [발표용] 오류 체험: 실제 출시 배포 전 삭제 -->
-<button class="toggle" id="aSim" aria-pressed="false" title="발표용: AI가 실패했을 때 화면을 보여 줘요"><span class="sw" aria-hidden="true"></span>오류 체험</button>
 </div>
 </div>
 <p class="err" id="aErr" role="alert"></p>
@@ -197,8 +195,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <div id="groups"></div>
 <div class="cta-box">
 <button class="pill pill-lg" id="cGo" disabled>취향에 맞는 작품 추천받기</button>
-<!-- [발표용] 오류 체험: 실제 출시 배포 전 삭제 -->
-<button class="toggle" id="cSim" aria-pressed="false" title="발표용: AI가 실패했을 때 화면을 보여 줘요"><span class="sw" aria-hidden="true"></span>오류 체험</button>
 <span class="hint" id="cCount" style="margin:0">3점을 더 골라 주세요</span>
 </div>
 <p class="err" id="cErr" role="alert"></p>
@@ -230,14 +226,20 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 </div>
 </div>
 
-<!-- 로그인(체험용) -->
+<!-- 로그인: Firebase 설정이 있으면 이메일 로그인(#loginForm), 없으면 체험 로그인(#loginTrial) -->
 <div id="v-login" data-view="login" hidden>
 <div class="wrap">
 <section class="block narrow">
-<p class="mono">로그인 · 체험용</p>
+<p class="mono">로그인</p>
 <h2 class="h1" style="font-size:clamp(28px,4.6vw,44px)">로그인하고<br>마음에 둔 작품을 모아 보세요</h2>
 <p class="sub">마음에 둔 작품을 마이 어텐션에 모아 내 화면에 띄워 볼 수 있어요.</p>
-<div class="panel">
+<form class="panel" id="loginForm" novalidate hidden>
+<label class="f">이메일<input class="in" id="liEmail" type="email" autocomplete="email" placeholder="가입한 이메일"></label>
+<label class="f">비밀번호<input class="in" id="liPw" type="password" autocomplete="current-password" placeholder="비밀번호"></label>
+<p class="hint err" id="liErr" role="alert" hidden></p>
+<div class="row" style="margin-top:16px"><button class="pill pill-on" type="submit" id="liGo">로그인하기</button><a class="txt" href="#/" data-loginback>로그인하지 않고 둘러보기 →</a></div>
+</form>
+<div class="panel" id="loginTrial">
 <p style="margin:0;font-weight:500">체험 계정으로 둘러보기</p>
 <p class="hint">MVP 체험용이라 이메일·비밀번호 없이 바로 들어가요. 담은 작품은 이 브라우저 창을 닫기 전까지 보관돼요.</p>
 <div class="row" style="margin-top:16px"><button class="pill" id="loginGo">체험 계정으로 로그인하기</button><a class="txt" href="#/" id="loginBack">로그인하지 않고 둘러보기 →</a></div>
@@ -248,7 +250,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 </div>
 
 <!-- 마이페이지 -->
-<!-- 회원가입(체험용: 입력값은 서버로 보내지 않음) -->
+<!-- 회원가입: Firebase 설정이 있으면 실제 가입(#suNoteCloud), 없으면 체험용(#suNoteTrial) -->
 <div id="v-signup" data-view="signup" hidden>
 <div class="wrap">
 <section class="block narrow">
@@ -268,7 +270,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 </fieldset>
 <p class="hint err" id="suErr" role="alert" hidden></p>
 <div class="row" style="margin-top:20px"><button class="pill" type="submit" id="suGo">가입하고 시작하기</button><a class="txt" href="#/login">이미 회원이에요</a></div>
-<p class="hint">MVP 체험 버전이라 입력한 정보는 서버로 보내지 않고 이 브라우저 창에만 잠시 보관돼요. 실제 가입은 정식 출시 때 열려요.</p>
+<p class="hint" id="suNoteTrial">MVP 체험 버전이라 입력한 정보는 서버로 보내지 않고 이 브라우저 창에만 잠시 보관돼요. 실제 가입은 정식 출시 때 열려요.</p>
+<p class="hint" id="suNoteCloud" hidden>가입하면 어느 기기에서든 같은 계정으로 담은 작품을 이어 볼 수 있어요. 수집하는 정보와 보관 기간은 <a class="txt" href="#/privacy">개인정보 처리방침</a>에서 확인할 수 있어요.</p>
 </form>
 </section>
 </div>
@@ -278,7 +281,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <div class="wrap">
 <section class="block">
 <p class="mono">마이페이지</p>
-<div class="sechead"><h2 class="h1" style="font-size:clamp(28px,4.6vw,44px)">체험 계정님, 반가워요</h2><button class="txt" id="logout">로그아웃</button></div>
+<div class="sechead"><h2 class="h1" style="font-size:clamp(28px,4.6vw,44px)"><span id="myName">체험 계정</span>님, 반가워요</h2><button class="txt" id="logout">로그아웃</button></div>
 <div class="duo" style="margin-top:28px">
 <a href="#/taste"><b>내 취향 진단</b><span>끌리는 작품 3점으로 취향에 맞는 작품을 다시 찾아보세요</span><em>취향 진단 지금 시작하기 →</em></a>
 <a href="#/"><b>이번 주 선정 작품</b><span>큐레이터가 고른 작품을 둘러보고 마음에 드는 작품을 담아 두세요</span><em>작품 보러 가기 →</em></a>
@@ -515,6 +518,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <label class="cbopt"><input type="checkbox" id="cbAd"><div><b>광고</b><span>다른 사이트에서 attention 광고를 보여 드리고, 그 광고를 보고 찾아오셨는지 확인해요. Google 광고를 써요. 2026년 12월 30일부터 적용돼요.</span></div></label>
 <div class="cbbtns"><button type="button" class="pill" data-cb="save">선택한 항목 저장</button><button type="button" class="pill" data-cb="allow">모두 허용</button></div></div>
 </div>
+<!-- Firebase(로그인·데이터 저장): 설정값이 비어 있으면 사용하지 않음 -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
+<script src="/firebase-config.js" defer></script>
+<script src="/cloud.js" defer></script>
 <script src="/app.js" defer></script>
 </body>
 </html>
