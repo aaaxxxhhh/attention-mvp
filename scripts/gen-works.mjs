@@ -11,13 +11,13 @@ export const works = rows.map((r) => {
   const [w, h] = dim.split('x');
   return {
     id: 'm' + o.id, title: o.title, artist: o.artist, year: o.year, medium: o.cat, mat: o.mat, size: o.size,
-    subject: o.subject, tone: o.tone, place: o.place, price: Number(o.price), status: 'sale',
+    subject: o.subject, tone: o.tone, place: o.place, price: o.price ? Number(o.price) : null, status: 'sale', // The Met 작품은 실제 판매가가 없어 가격을 비움(2026-12-28)
     color: TONE_BG[o.tone] || '#D8D6D0', ar: `${w} / ${h}`,
     img: 'https://images.metmuseum.org/CRDImages/' + path, src: 'https://www.metmuseum.org/art/collection/search/' + o.id
   };
 });
 const body = JSON.stringify(works, null, 0).replace(/},{/g, '},\n{');
-const note = '// 자동 생성 파일(scripts/gen-works.mjs) — 직접 고치지 않음. 이미지·정보: The Met 공개 소장품(CC0), 가격·장소·톤은 테스트용 예시\n';
+const note = '// 자동 생성 파일(scripts/gen-works.mjs) — 직접 고치지 않음. 이미지·정보: The Met 공개 소장품(CC0), 가격 없음(실제 판매가 아님), 장소·톤은 큐레이터 판단값\n';
 writeFileSync('lib/works.js', note + 'export const WORKS = ' + body + ';\n');
 writeFileSync('src/works.js', note + 'window.ATTN_WORKS = ' + body + ';\n');
 console.log('작품 ' + works.length + '점 생성');

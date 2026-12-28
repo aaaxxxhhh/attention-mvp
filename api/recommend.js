@@ -4,7 +4,7 @@
 //  4) 고른 작품 우선 — 소장품 점수 상한, 소장품 언급은 추천의 3분의 1까지
 //  5) 결과가 3점 미만이면 예산을 한 단계 넓힌 작품, 0점이면 이번 주 선정 작품
 import { generate, guard, MODEL } from '../lib/gemini.js';
-import { QUIZ, CANDIDATES, BUDGETS, OWNED, WEEKLY } from '../lib/catalog.js';
+import { QUIZ, CANDIDATES, BUDGETS, OWNED, WEEKLY, HAS_PRICE } from '../lib/catalog.js';
 
 const KEYS = [['medium', '재료'], ['subject', '주제'], ['tone', '톤']];
 const BANNED = ['투자 가치', '투자가치', '가격 상승', '재테크', '수익률', '오를'];
@@ -57,7 +57,7 @@ export default async function handler(req, res) {
   const b = req.body || {};
   const picked = QUIZ.filter((q) => Array.isArray(b.picked) && b.picked.includes(q.id));
   if (picked.length < 3) return res.status(400).json({ error: 'need_three', message: '끌리는 작품을 3개 이상 골라 주세요' });
-  const budgets = (Array.isArray(b.budgets) ? b.budgets : []).filter((x) => BUDGETS[x]);
+  const budgets = HAS_PRICE ? (Array.isArray(b.budgets) ? b.budgets : []).filter((x) => BUDGETS[x]) : [];
   const mats = Array.isArray(b.mats) ? b.mats.map(String) : [];
   const places = Array.isArray(b.places) ? b.places.map(String) : [];
   const owned = OWNED.filter((o) => Array.isArray(b.owned) && b.owned.includes(o.id));

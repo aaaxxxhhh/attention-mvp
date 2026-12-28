@@ -417,10 +417,10 @@
   window.addEventListener('hashchange', hideOn);
 
   /* ---------- 홈 ---------- */
-  // 테스트 작품(2026-12-28): The Met 공개 소장품(CC0). src/works.js(자동 생성)에서 불러옴. 가격은 테스트용 예시
+  // 테스트 작품(2026-12-28): The Met 공개 소장품(CC0). src/works.js(자동 생성)에서 불러옴. 실제 판매가가 없어 가격은 표시하지 않음
   const WORKS = window.ATTN_WORKS || [];
   const WBY = Object.fromEntries(WORKS.map((w) => [w.id, w]));
-  const toItem = (w, key) => ({ key, id: w.id, title: w.title, artist: w.artist, price: Number(w.price).toLocaleString('ko-KR') + '만 원', medium: w.mat, size: w.size, year: w.year, ar: w.ar, color: w.color, hm: true, img: w.img, src: w.src });
+  const toItem = (w, key) => ({ key, id: w.id, title: w.title, artist: w.artist, price: Number.isFinite(w.price) ? Number(w.price).toLocaleString('ko-KR') + '만 원' : '', medium: w.mat, size: w.size, year: w.year, ar: w.ar, color: w.color, hm: true, img: w.img, src: w.src });
   // 이번 주 큐레이터 선정 8점(c0은 컬렉터 배너, c2는 작가 배너 작품)
   const CUR_IDS = ['m436528', 'm437680', 'm56915', 'm910524', 'm11120', 'm438551', 'm40445', 'm261941'];
   const QUIZ_IDS = ['m436535', 'm39799', 'm42301', 'm11121', 'm437881', 'm283626', 'm50486', 'm438417', 'm436964'];
@@ -510,7 +510,7 @@
     const done = auth.on && inqList().includes(oneK);
     $('oneInfo').innerHTML = `<div class="bdgs">${cur ? '<span class="badge cur">큐레이터 선정</span>' : ''}${w.hm ? '<span class="badge mk">HUMAN MADE</span>' : ''}</div>`
       + `<p class="wa">${esc(w.artist)}</p><h2 class="wt" id="oneTitle">${esc(w.title)}</h2>`
-      + `<p class="wm">${esc(w.medium)}${w.size ? ' · ' + esc(w.size) : ''}${w.year ? ' · ' + esc(w.year) : ''}</p><p class="wp">${esc(w.price)}</p>`
+      + `<p class="wm">${esc(w.medium)}${w.size ? ' · ' + esc(w.size) : ''}${w.year ? ' · ' + esc(w.year) : ''}</p>${w.price ? `<p class="wp">${esc(w.price)}</p>` : ''}`
       + '<div class="oacts">'
       + (on ? `<div class="orow"><button type="button" class="pill" data-on="${esc(oneK)}">마이 어텐션 ON</button><a class="pill" href="#/custom?k=${encodeURIComponent(oneK)}">액자 커스텀</a></div>` : '')
       + (auth.on ? (done ? '<button type="button" class="pill done" disabled>✓ 알림 신청 완료</button><p class="okline">문의가 열리면 이메일로 바로 알려 드릴게요</p>'
@@ -545,6 +545,8 @@
       : '<span class="hint" style="margin:0">소개된 작품을 모두 둘러보셨어요. <a href="#/taste" style="text-decoration:underline">취향 진단으로 나에게 꼭 맞는 작품을 찾아보세요 →</a></span>';
   }
   const allGal = gallery($('galAll'), () => sortedAll().slice(0, allCount), 'all');
+  // 가격이 있는 작품이 없으면(The Met 테스트 작품) 가격 정렬을 숨김
+  if (!ALL.some((w) => w.price)) { const sw = $('allSort').closest('.sortw'); if (sw) sw.hidden = true; }
   $('allSort').onchange = (e) => { sortBy = e.target.value; allCount = 12; allGal.reset(); track('sort_select', { ui_from: sortBy }); };
   const io = new IntersectionObserver((ents) => {
     if (!ents[0].isIntersecting || loading || allCount >= ALL_MAX || $('v-home').hidden) return;
@@ -801,23 +803,23 @@
   }
   $('quiz').addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (!b) return; const id = b.dataset.w; picked = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]; renderQuiz(); });
   function renderGroups() {
-    $('groups').innerHTML = GROUPS.map(([k, name, opts]) => `<p class="hint" style="margin-top:14px;color:var(--ink);font-weight:500">${name}</p><div class="opts">${(opts || BUDGETS).map((o) => `<button type="button" class="chip" data-g="${k}" data-o="${esc(o)}" aria-pressed="${sel[k].includes(o)}">${esc(o)}</button>`).join('')}</div>`).join('');
+    $('groups').innerHTML = GROUPS.filter(([k]) => k !== 'budgets' || BUDGETS.length).map(([k, name, opts]) => `<p class="hint" style="margin-top:14px;color:var(--ink);font-weight:500">${name}</p><div class="opts">${(opts || BUDGETS).map((o) => `<button type="button" class="chip" data-g="${k}" data-o="${esc(o)}" aria-pressed="${sel[k].includes(o)}">${esc(o)}</button>`).join('')}</div>`).join('');
   }
   $('groups').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; const k = b.dataset.g, o = b.dataset.o; sel[k] = sel[k].includes(o) ? sel[k].filter((x) => x !== o) : [...sel[k], o]; renderGroups(); });
   function renderOwned() {
     $('ownedBox').innerHTML = OWNED.map((o) => `<button type="button" class="chip" data-own="${o.id}" aria-pressed="${owned.includes(o.id)}">${esc(o.title)}<span class="tag">${esc(o.source)} · ${esc(o.medium)}</span></button>`).join('');
   }
   $('ownedBox').addEventListener('click', (e) => { const b = e.target.closest('[data-own]'); if (!b) return; const id = b.dataset.own; owned = owned.includes(id) ? owned.filter((x) => x !== id) : [...owned, id]; renderOwned(); });
-  $('cEx').onclick = () => { picked = ['q1', 'q3', 'q8']; sel = { mats: ['유화'], budgets: ['150만~300만 원'], places: ['거실'] }; owned = ['m335190']; renderQuiz(); renderGroups(); renderOwned(); toast('예시 선택을 채웠어요'); };
+  $('cEx').onclick = () => { picked = ['q1', 'q3', 'q8']; sel = { mats: ['유화'], budgets: BUDGETS.includes('150만~300만 원') ? ['150만~300만 원'] : [], places: ['거실'] }; owned = ['m335190']; renderQuiz(); renderGroups(); renderOwned(); toast('예시 선택을 채웠어요'); };
   fetch('/api/catalog').then((r) => r.json()).then((d) => { QUIZ = d.quiz; BUDGETS = d.budgets; OWNED = d.owned || []; renderQuiz(); renderGroups(); renderOwned(); })
     .catch(() => { $('cErr').textContent = '작품 목록을 불러오지 못했어요. 새로고침해 주세요.'; });
 
   // 추천 카드: 홈과 같은 작품 칸 + 정보는 늘 보임(큐레이터 선정 · 작가 · 작품명 · 재료·가격 · 추천 이유). 누르면 한 점 보기
   const cardHtml = (c, pre) => {
-    const k = pre + c.id, full = WBY[c.id], w = full ? toItem(full, k) : { key: k, title: c.title, artist: c.artist, price: Number(c.price).toLocaleString('ko-KR') + '만 원', medium: c.medium, size: c.size || '', hm: c.hm, ar: c.ar, color: c.color, img: c.img };
+    const k = pre + c.id, full = WBY[c.id], w = full ? toItem(full, k) : { key: k, title: c.title, artist: c.artist, price: Number.isFinite(c.price) ? Number(c.price).toLocaleString('ko-KR') + '만 원' : '', medium: c.medium, size: c.size || '', hm: c.hm, ar: c.ar, color: c.color, img: c.img };
     ITEMS[k] = w;
     const b = boxHtml(w, 0, 'recommend');
-    return `<div class="it">${b.html}<div class="wl show" style="padding-left:${b.inset}"><div class="bdgs"><span class="badge cur">큐레이터 선정</span></div><p class="wa">${esc(w.artist)}</p><p class="wt">${esc(w.title)}</p><p class="wm">${esc(w.medium)}</p><p class="wp">${esc(w.price)}</p><p class="wr">${esc(c.reason)}</p></div></div>`;
+    return `<div class="it">${b.html}<div class="wl show" style="padding-left:${b.inset}"><div class="bdgs"><span class="badge cur">큐레이터 선정</span></div><p class="wa">${esc(w.artist)}</p><p class="wt">${esc(w.title)}</p><p class="wm">${esc(w.medium)}</p>${w.price ? `<p class="wp">${esc(w.price)}</p>` : ''}<p class="wr">${esc(c.reason)}</p></div></div>`;
   };
   async function recommend(force, trigger = 'submit') {
     $('cErr').textContent = '';
