@@ -54,6 +54,7 @@
 | marketing_opt_in | 안내 창에서 [동의하고 알림 받기] 시 ui_from=purchase_inquiry 1회 |
 | notify_signup | 안내 창에서 알림 신청 완료 시 item_id, ui_from=one_view 수집(2026-12-23 추가). 구매 문의 테스트 지표: inquire_purchase ÷ view_item, notify_signup ÷ inquire_purchase(목표 가설, 검증 전) |
 | 측정 오류 수정(2026-12-24) | 매개변수 source → ui_from(GTM GA4 이벤트 태그·데이터 영역 변수 함께 변경), GTM은 실제 주소에서만 실행, Clarity 맞춤 태그 screen 전송. 로컬에서 ui_from 수집·source 없음·screen 태그(home·taste) 확인 |
+| 실제 사이트 전체 점검(2026-12-28, ?test=1) | GA4 전송 내용에서 20개 이벤트 확인, 모두 ep.source 없음·is_test=true: select_promotion(hero_collector), ai_feature_view, sort_select(high), view_item(home_curator·home_all·recommend), add_to_wishlist(home·recommend), remove_from_wishlist(home), inquire_purchase·notify_signup(one_view), marketing_opt_in(purchase_inquiry), my_attention_on(home·custom·my_attention)·off, frame_customize(frame), prompt_submit, prompt_regenerate, response_complete(ai, 29초), response_error, question_skip(base). GA4 실시간 보고서 수신 확인. Clarity screen 태그 전송(home·taste·login·my·attention·custom·artist·privacy), Clarity 필터 반영은 2시간 뒤 확인. 미점검: sign_up(비밀번호 입력 필요), 작가 인터뷰 AI 이벤트(followup_view·interview_complete·response_edit·ai_result_use). notify_signup 주요 이벤트 미지정 |
 | 기존 AI 이벤트 | prompt_submit · response_complete · response_error · ai_result_use 유지. 2026-12-23 실시간 보고서에서 ai_feature_view·prompt_submit·response_complete 수신 확인 |
 
 ## 5. AI 외 남은 결정·작업
