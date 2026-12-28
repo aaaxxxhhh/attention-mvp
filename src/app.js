@@ -517,7 +517,7 @@
         : `<button type="button" class="pill" data-inq="${esc(oneK)}">구매 문의하기</button>`) : '')
       + '</div>'
       + (on ? '' : '<p class="ohint">작품 오른쪽 위 귀퉁이를 누르면 마이 어텐션에 담겨요</p>')
-      + (w.src ? `<p class="osrc">이미지·작품 정보: The Met 공개 소장품(CC0) · 가격은 테스트용 예시예요 <a class="txt" href="${esc(w.src)}" target="_blank" rel="noopener">The Met에서 보기</a></p>` : '');
+      + (w.src ? '<p class="osrc">이미지·작품 정보: The Met 공개 소장품(CC0) · 취향 진단을 위한 작품</p>' : '');
   }
   function openOne(k, src) {
     if (!ITEMS[k]) return;
