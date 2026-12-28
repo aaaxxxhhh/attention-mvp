@@ -485,6 +485,7 @@ body { word-break: keep-all; overflow-wrap: anywhere; }
 .oneclose:hover { background: var(--sand); border-radius: 50%; }
 .oneinfo .wp { margin: 12px 0 0 !important; }
 .oneinfo .oacts .pill { font-weight: 500; }
+.oneinfo .osrc { font-size: 12px; color: var(--sub); margin: 16px 0 0; line-height: 1.6; }
 .oneinfo .okline, .oneinfo .ohint { font-size: 13px; color: var(--sub); margin: 8px 0 0; }
 /* 구매 문의 안내 창: 데스크톱은 가운데, 모바일은 아래에서 올라옴 */
 .inqlayer { position: fixed; inset: 0; z-index: 45; background: rgba(31, 29, 28, .5); display: flex; align-items: center; justify-content: center; padding: 16px; }

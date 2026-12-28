@@ -121,7 +121,7 @@ export default async function handler(req, res) {
   });
   const metaBase = () => ({
     excludedSold: CANDIDATES.filter((c) => c.status === 'sold').map((c) => c.title),
-    excludedOwned: owned.filter((o) => o.id.startsWith('w')).map((o) => o.title),
+    excludedOwned: owned.filter((o) => o.id.startsWith('m')).map((o) => o.title),
     ownedQuota: `${allowOwned.size}/${all.length}점`, altKind
   });
   const fallbackSummary = `이번에 고르신 작품에는 ${topPicked.join(', ')} 같은 특징이 자주 보여요`;
