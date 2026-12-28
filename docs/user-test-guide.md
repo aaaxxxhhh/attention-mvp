@@ -14,7 +14,7 @@
 	<tr><td>준비물</td><td>참여자 본인 휴대폰 또는 노트북, 테스트 링크(UTM 포함), 관찰 기록지, 녹음 동의(구두)</td></tr>
 	<tr><td>진행자 원칙</td><td>도와주지 않기(막히면 "어떻게 하실 것 같아요?"), 생각을 소리 내 말해 달라고 요청, 칭찬·유도 질문 금지</td></tr>
 	<tr><td>로그인 순서</td><td>고객·작가 모두 C1(가입·로그인)부터 진행. 로그인한 상태에서만 취향 진단·인터뷰 기록이 계정에 저장됨</td></tr>
-	<tr><td>데이터 확인</td><td>GA4 실시간(사용자 소스 kakao·slack), Clarity 녹화(screen 태그), Firebase 콘솔(가입·담기·알림 신청·인터뷰 기록)</td></tr>
+	<tr><td>데이터 확인</td><td>GA4 실시간·트래픽 획득(캠페인 user_test_1230), Clarity 녹화(screen 태그), Firebase 콘솔(가입·담기·알림 신청·인터뷰 기록)</td></tr>
 	</table>
 ## ② 시작 안내 (진행자 대본) {toggle="true"}
 	- 오늘은 attention이라는 그림 추천 서비스를 써 보시고 의견을 듣는 자리예요. 서비스를 평가하는 자리이지, 참여자님을 평가하는 자리가 아니에요.
@@ -36,7 +36,7 @@
 	<tr><td>C1 "이 서비스에 가입하고 로그인해 주세요."</td><td>가입 화면을 찾는 경로, 동의 항목에서 멈추는지 · 3분 안에 가입 완료 · sign_up, Firebase users</td></tr>
 	<tr><td>C2 "마음에 드는 작품 하나를 크게 봐 주세요."</td><td>작품을 바로 누르는지, 여러 번 누르는지(O1) · 한 점 보기 열기 · view_item(home_*)</td></tr>
 	<tr><td>C3 "그 작품을 나중에 다시 볼 수 있게 모아 두세요."</td><td>오른쪽 위 귀퉁이를 찾는지, 안내 문구를 읽는지(O2) · 도움 없이 담기 · add_to_wishlist, Clarity 귀퉁이 클릭</td></tr>
-	<tr><td>C4 "내 취향에 맞는 작품을 추천받아 보세요."</td><td>작품 3점 고르기 이해, 대기 시간 반응(약 30초), 추천 이유를 읽는지 · 추천 결과 확인 · prompt_submit → response_complete, latency</td></tr>
+	<tr><td>C4 "내 취향에 맞는 작품을 추천받아 보세요."</td><td>작품 3점 고르기 이해, 대기 시간 반응(12/28 실측 약 1~4초), 추천 이유를 읽는지 · 추천 결과 확인 · prompt_submit → response_complete, latency</td></tr>
 	<tr><td>C5 "추천이 마음에 들지 않으면 다시 받아 보세요."(자연스럽게 다시 받을 때만)</td><td>다시 받는 이유(O4) · prompt_regenerate</td></tr>
 	<tr><td>C6 "모아 둔 작품을 우리 집 벽에 건 것처럼 보고, 액자를 바꿔 보세요."</td><td>마이 어텐션 ON·액자 커스텀 발견, 벽 색 선택 · my_attention_on, frame_customize</td></tr>
 	<tr><td>C7 "이 작품을 사고 싶다면 어떻게 하시겠어요?"</td><td>구매 문의 버튼 발견, '준비 중' 안내에 대한 반응(H) · notify_signup, Firebase logs(notify)</td></tr>
