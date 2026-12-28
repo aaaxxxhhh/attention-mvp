@@ -417,27 +417,17 @@
   window.addEventListener('hashchange', hideOn);
 
   /* ---------- 홈 ---------- */
-  const CUR = [
-    { title: '골목의 체온', artist: '김○○', price: '220만 원', medium: '캔버스에 유채', size: '90.9×72.7cm', ar: '4 / 5', color: '#C98F7A', hm: true, img: '/img/alley.jpg' },
-    { title: '숨 쉬는 그릇', artist: '이○○', price: '85만 원', medium: '백자토, 재유', size: '지름 16cm', ar: '4 / 5', color: '#E3D5B8', hm: true, img: '/img/bowl.jpg' },
-    { title: '물결 사이 정원', artist: '박○○', price: '140만 원', medium: '한지에 수채', size: '53×45.5cm', ar: '4 / 5', color: '#B8C4A5', hm: true, img: '/img/garden.jpg' },
-    { title: '오후의 정원', artist: '최○○', price: '68만 원', medium: '종이에 수채', size: '41×31cm', ar: '3 / 4', color: '#B8C4A5', hm: true },
-    { title: '붉은 언덕', artist: '정○○', price: '240만 원', medium: '캔버스에 유채', size: '90.9×72.7cm', ar: '4 / 5', color: '#D8A48F', hm: true },
-    { title: '조용한 방', artist: '한○○', price: '150만 원', medium: '장지에 채색', size: '45×65cm', ar: '2 / 3', color: '#A89BB5', hm: true },
-    { title: '겹의 풍경', artist: '윤○○', price: '310만 원', medium: '캔버스에 혼합재료', size: '116.8×80.3cm', ar: '16 / 11', color: '#6F7F6A', hm: true },
-    { title: '흰 그림자', artist: '서○○', price: '85만 원', medium: '젤라틴 실버 프린트', size: '50×50cm', ar: '1 / 1', color: '#D9C3C3', hm: false }
-  ].map((w, i) => ({ ...w, key: 'c' + i }));
+  // 테스트 작품(2026-12-28): The Met 공개 소장품(CC0). src/works.js(자동 생성)에서 불러옴. 실제 판매가가 없어 가격은 표시하지 않음
+  const WORKS = window.ATTN_WORKS || [];
+  const WBY = Object.fromEntries(WORKS.map((w) => [w.id, w]));
+  const toItem = (w, key) => ({ key, id: w.id, title: w.title, artist: w.artist, price: Number.isFinite(w.price) ? Number(w.price).toLocaleString('ko-KR') + '만 원' : '', medium: w.mat, size: w.size, year: w.year, ar: w.ar, color: w.color, hm: true, img: w.img, src: w.src });
+  // 이번 주 큐레이터 선정 8점(c0은 컬렉터 배너, c2는 작가 배너 작품)
+  const CUR_IDS = ['m436528', 'm437680', 'm56915', 'm910524', 'm11120', 'm438551', 'm40445', 'm261941'];
+  const QUIZ_IDS = ['m436535', 'm39799', 'm42301', 'm11121', 'm437881', 'm283626', 'm50486', 'm438417', 'm436964'];
+  const CUR = CUR_IDS.filter((id) => WBY[id]).map((id, i) => toItem(WBY[id], 'c' + i));
   CUR.forEach((w) => { ITEMS[w.key] = w; });
-  const PAL = ['#C9B79C', '#8FA3B8', '#D8A48F', '#6F7F6A', '#E3D5B8', '#A89BB5', '#B8C4A5', '#D9C3C3', '#7D8C99', '#CDB8A0', '#9FB0A0', '#C4A3A3'];
-  const RAT = ['4 / 5', '1 / 1', '3 / 2', '3 / 4', '2 / 3', '16 / 11', '4 / 5', '1 / 1'];
-  const MED = ['캔버스에 아크릴', '종이에 수채', '캔버스에 유채', '피그먼트 프린트', '장지에 채색', '캔버스에 혼합재료'];
-  const SIZ = ['53×45.5cm', '41×31cm', '72.7×60.6cm', '60×40cm', '45×65cm', '90.9×72.7cm'];
-  const PRI = ['68만 원', '95만 원', '120만 원', '150만 원', '180만 원', '240만 원', '310만 원', '85만 원'];
-  const ALL_MAX = 48, ALL_STEP = 8;
-  const ALL = Array.from({ length: ALL_MAX }, (_, i) => ({
-    key: 'a' + i, title: '작품 ' + String(i + 1).padStart(2, '0'), artist: '작가○○', medium: MED[i % MED.length], size: SIZ[i % SIZ.length],
-    price: PRI[i % PRI.length], ar: RAT[(i * 3) % RAT.length], color: PAL[(i * 5) % PAL.length], hm: i % 4 !== 3
-  }));
+  const ALL = WORKS.filter((w) => !CUR_IDS.includes(w.id) && !QUIZ_IDS.includes(w.id)).map((w, i) => toItem(w, 'a' + i));
+  const ALL_MAX = ALL.length, ALL_STEP = 8;
   ALL.forEach((w) => { ITEMS[w.key] = w; });
 
   // 히어로 캐러셀: 배너마다 대상 1명·버튼 1개. 자동으로 넘기지 않음(직접 넘김: 화살표·막대·밀기)
@@ -520,13 +510,14 @@
     const done = auth.on && inqList().includes(oneK);
     $('oneInfo').innerHTML = `<div class="bdgs">${cur ? '<span class="badge cur">큐레이터 선정</span>' : ''}${w.hm ? '<span class="badge mk">HUMAN MADE</span>' : ''}</div>`
       + `<p class="wa">${esc(w.artist)}</p><h2 class="wt" id="oneTitle">${esc(w.title)}</h2>`
-      + `<p class="wm">${esc(w.medium)}${w.size ? ' · ' + esc(w.size) : ''}</p><p class="wp">${esc(w.price)}</p>`
+      + `<p class="wm">${esc(w.medium)}${w.size ? ' · ' + esc(w.size) : ''}${w.year ? ' · ' + esc(w.year) : ''}</p>${w.price ? `<p class="wp">${esc(w.price)}</p>` : ''}`
       + '<div class="oacts">'
       + (on ? `<div class="orow"><button type="button" class="pill" data-on="${esc(oneK)}">마이 어텐션 ON</button><a class="pill" href="#/custom?k=${encodeURIComponent(oneK)}">액자 커스텀</a></div>` : '')
       + (auth.on ? (done ? '<button type="button" class="pill done" disabled>✓ 알림 신청 완료</button><p class="okline">문의가 열리면 이메일로 바로 알려 드릴게요</p>'
         : `<button type="button" class="pill" data-inq="${esc(oneK)}">구매 문의하기</button>`) : '')
       + '</div>'
-      + (on ? '' : '<p class="ohint">작품 오른쪽 위 귀퉁이를 누르면 마이 어텐션에 담겨요</p>');
+      + (on ? '' : '<p class="ohint">작품 오른쪽 위 귀퉁이를 누르면 마이 어텐션에 담겨요</p>')
+      + (w.src ? '<p class="osrc">이미지·작품 정보: The Met 공개 소장품(CC0) · 취향 진단을 위한 작품</p>' : '');
   }
   function openOne(k, src) {
     if (!ITEMS[k]) return;
@@ -554,6 +545,8 @@
       : '<span class="hint" style="margin:0">소개된 작품을 모두 둘러보셨어요. <a href="#/taste" style="text-decoration:underline">취향 진단으로 나에게 꼭 맞는 작품을 찾아보세요 →</a></span>';
   }
   const allGal = gallery($('galAll'), () => sortedAll().slice(0, allCount), 'all');
+  // 가격이 있는 작품이 없으면(The Met 테스트 작품) 가격 정렬을 숨김
+  if (!ALL.some((w) => w.price)) { const sw = $('allSort').closest('.sortw'); if (sw) sw.hidden = true; }
   $('allSort').onchange = (e) => { sortBy = e.target.value; allCount = 12; allGal.reset(); track('sort_select', { ui_from: sortBy }); };
   const io = new IntersectionObserver((ents) => {
     if (!ents[0].isIntersecting || loading || allCount >= ALL_MAX || $('v-home').hidden) return;
@@ -800,33 +793,33 @@
 
   /* ---------- 고객: 취향 추천 ---------- */
   let QUIZ = [], BUDGETS = [], OWNED = [], owned = [], picked = [], sel = { mats: [], budgets: [], places: [] }, cCtrl = null;
-  const GROUPS = [['mats', '재료별', ['유화', '아크릴', '수채', '사진', '한국화', '도자']], ['budgets', '예산별', null], ['places', '장소별', ['거실', '침실', '서재·작업실', '사무실']]];
+  const GROUPS = [['mats', '재료별', ['유화', '수채', '사진', '한국화', '도자', '판화']], ['budgets', '예산별', null], ['places', '장소별', ['거실', '침실', '서재·작업실', '사무실']]];
   const cShow = (id) => { ['cQuiz', 'cLoad', 'cResult', 'cErrBox'].forEach((x) => { $(x).hidden = x !== id; }); showDisc(id === 'cResult' ? 'taste' : null); window.scrollTo(0, 0); };
   function renderQuiz() {
-    $('quiz').innerHTML = QUIZ.map((w) => { const k = picked.indexOf(w.id); return `<button type="button" data-w="${w.id}" aria-pressed="${k >= 0}" aria-label="${esc(w.medium + ' ' + w.subject + ' ' + w.tone)}">${art(w, 'sw')}<span class="n">${k + 1}</span><span class="tg">${esc(w.medium)} · ${esc(w.subject)} · ${esc(w.tone)}</span></button>`; }).join('');
+    $('quiz').innerHTML = QUIZ.map((w) => { const k = picked.indexOf(w.id); return `<button type="button" data-w="${w.id}" aria-pressed="${k >= 0}" aria-label="${esc((w.artist || '') + ' ' + (w.title || '') + ' ' + w.medium + ' ' + w.subject + ' ' + w.tone)}">${art(w, 'sw')}<span class="n">${k + 1}</span><span class="qi"><span class="qa">${esc(w.artist || '')}</span><span class="qt">${esc(w.title || '')}</span><span class="tg">${esc(w.mat || w.medium)}${w.year ? ' · ' + esc(w.year) : ''}</span><span class="tg">${esc(w.medium)} · ${esc(w.subject)} · ${esc(w.tone)}</span></span></button>`; }).join('');
     const left = Math.max(0, 3 - picked.length);
     $('cGo').disabled = left > 0;
     $('cCount').textContent = left ? `${left}점을 더 골라 주세요` : `${picked.length}점 골랐어요`;
   }
   $('quiz').addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (!b) return; const id = b.dataset.w; picked = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]; renderQuiz(); });
   function renderGroups() {
-    $('groups').innerHTML = GROUPS.map(([k, name, opts]) => `<p class="hint" style="margin-top:14px;color:var(--ink);font-weight:500">${name}</p><div class="opts">${(opts || BUDGETS).map((o) => `<button type="button" class="chip" data-g="${k}" data-o="${esc(o)}" aria-pressed="${sel[k].includes(o)}">${esc(o)}</button>`).join('')}</div>`).join('');
+    $('groups').innerHTML = GROUPS.filter(([k]) => k !== 'budgets' || BUDGETS.length).map(([k, name, opts]) => `<p class="hint" style="margin-top:14px;color:var(--ink);font-weight:500">${name}</p><div class="opts">${(opts || BUDGETS).map((o) => `<button type="button" class="chip" data-g="${k}" data-o="${esc(o)}" aria-pressed="${sel[k].includes(o)}">${esc(o)}</button>`).join('')}</div>`).join('');
   }
   $('groups').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; const k = b.dataset.g, o = b.dataset.o; sel[k] = sel[k].includes(o) ? sel[k].filter((x) => x !== o) : [...sel[k], o]; renderGroups(); });
   function renderOwned() {
     $('ownedBox').innerHTML = OWNED.map((o) => `<button type="button" class="chip" data-own="${o.id}" aria-pressed="${owned.includes(o.id)}">${esc(o.title)}<span class="tag">${esc(o.source)} · ${esc(o.medium)}</span></button>`).join('');
   }
   $('ownedBox').addEventListener('click', (e) => { const b = e.target.closest('[data-own]'); if (!b) return; const id = b.dataset.own; owned = owned.includes(id) ? owned.filter((x) => x !== id) : [...owned, id]; renderOwned(); });
-  $('cEx').onclick = () => { picked = ['q1', 'q3', 'q8']; sel = { mats: ['유화'], budgets: ['150만~300만 원'], places: ['거실'] }; owned = ['w11']; renderQuiz(); renderGroups(); renderOwned(); toast('예시 선택을 채웠어요'); };
+  $('cEx').onclick = () => { picked = ['q1', 'q3', 'q8']; sel = { mats: ['유화'], budgets: BUDGETS.includes('150만~300만 원') ? ['150만~300만 원'] : [], places: ['거실'] }; owned = ['m335190']; renderQuiz(); renderGroups(); renderOwned(); toast('예시 선택을 채웠어요'); };
   fetch('/api/catalog').then((r) => r.json()).then((d) => { QUIZ = d.quiz; BUDGETS = d.budgets; OWNED = d.owned || []; renderQuiz(); renderGroups(); renderOwned(); })
     .catch(() => { $('cErr').textContent = '작품 목록을 불러오지 못했어요. 새로고침해 주세요.'; });
 
   // 추천 카드: 홈과 같은 작품 칸 + 정보는 늘 보임(큐레이터 선정 · 작가 · 작품명 · 재료·가격 · 추천 이유). 누르면 한 점 보기
   const cardHtml = (c, pre) => {
-    const k = pre + c.id, w = { key: k, title: c.title, artist: c.artist, price: Number(c.price).toLocaleString('ko-KR') + '만 원', medium: c.medium, size: c.size || '', hm: c.hm, ar: c.ar, color: c.color, img: c.img };
+    const k = pre + c.id, full = WBY[c.id], w = full ? toItem(full, k) : { key: k, title: c.title, artist: c.artist, price: Number.isFinite(c.price) ? Number(c.price).toLocaleString('ko-KR') + '만 원' : '', medium: c.medium, size: c.size || '', hm: c.hm, ar: c.ar, color: c.color, img: c.img };
     ITEMS[k] = w;
     const b = boxHtml(w, 0, 'recommend');
-    return `<div class="it">${b.html}<div class="wl show" style="padding-left:${b.inset}"><div class="bdgs"><span class="badge cur">큐레이터 선정</span></div><p class="wa">${esc(w.artist)}</p><p class="wt">${esc(w.title)}</p><p class="wm">${esc(w.medium)}</p><p class="wp">${esc(w.price)}</p><p class="wr">${esc(c.reason)}</p></div></div>`;
+    return `<div class="it">${b.html}<div class="wl show" style="padding-left:${b.inset}"><div class="bdgs"><span class="badge cur">큐레이터 선정</span></div><p class="wa">${esc(w.artist)}</p><p class="wt">${esc(w.title)}</p><p class="wm">${esc(w.medium)}</p>${w.price ? `<p class="wp">${esc(w.price)}</p>` : ''}<p class="wr">${esc(c.reason)}</p></div></div>`;
   };
   async function recommend(force, trigger = 'submit') {
     $('cErr').textContent = '';
