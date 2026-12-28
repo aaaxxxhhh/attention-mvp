@@ -23,6 +23,8 @@ Claude Code가 이 저장소에서 작업할 때 따르는 규칙. 작성 aaa.at
 9. UTM: `docs/utm-links.md` 규칙(DAY 7 교안 기준)만 사용. medium은 social·paid_social·referral·cpc·email만, campaign=활동 단위, content=위치·소재.
 10. 측정 범위·이름(2026-12-24): GTM은 실제 주소(attention-mvp-seven.vercel.app)에서만 실행(미리보기·로컬 방문은 GA4·Clarity 미수집). 이벤트 매개변수에 `source`·`medium`·`campaign`처럼 GA4 유입 출처 이름을 쓰지 않음(유입 출처를 덮어써 Unassigned 발생) → 화면·위치 구분은 `ui_from`. 화면이 바뀌면 Clarity 맞춤 태그 `screen`(home·taste·artist·privacy 등)을 보냄(열 지도는 필터 → 맞춤 태그로 화면별 확인).
 
+11. 테스트 작품(2026-12-28): The Met 공개 소장품(CC0) 91점. 원본 목록 `scripts/met-works.tsv`(재료·주제·톤·장소·예시 가격은 큐레이터 판단값) → `node scripts/gen-works.mjs`로 `lib/works.js`·`src/works.js` 생성. 이미지는 images.metmuseum.org 주소를 그대로 씀. 한 점 보기에 출처(CC0)와 "가격은 테스트용 예시" 표시 유지. 실제 작가 작품으로 바꿀 때 이 목록을 교체.
+
 ## 디자인 토큰 v0.6 (2026-12-22 브랜드 시안 v4 확정)
 - 배경 #F9F9F6 · 글자 #1F1D1C · 보조 #66665F · 선 #E6E6E1 / #D8D6D0 · 모래색 띠 #F2EEE6
 - 빨강 #C8432D = 주목의 점(로고 · 지금 메뉴 · 큐레이터 선정)에만. 마우스를 올린 작품은 빨강 55% 투명 라인(여백 없이 작품 가장자리)
