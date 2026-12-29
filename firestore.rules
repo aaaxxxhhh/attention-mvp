@@ -1,5 +1,6 @@
 rules_version = '2';
 // attention 사용자 테스트: 로그인한 본인 문서만 읽고 쓰기. 운영자는 Firebase 콘솔에서 전체 조회·내보내기
+// events_raw(이용 기록)는 허용 규칙이 없어 화면에서 읽기·쓰기 불가 → 서버(/api/collect, 서비스 계정)만 저장
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{uid} {

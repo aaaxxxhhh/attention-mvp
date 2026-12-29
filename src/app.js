@@ -28,7 +28,47 @@
     if (!row.screen) row.screen = curView;
     row.is_test = !!params.is_test || ss.get('attn.test') === '1';
     (window.dataLayer = window.dataLayer || []).push(row);
+    collect(row);
   }
+  /* ---------- 이용 기록 저장(서비스 개선 분석용, /api/collect → Firestore events_raw) ----------
+     GA4와 같은 이벤트를 묶어서 보냄. 실제 주소에서만, '사이트 개선' 동의를 끄면 보내지 않음. IP·이름·이메일은 보내지 않음 */
+  const COLLECT_HOST = 'attention-mvp-seven.vercel.app';
+  const cq = []; let cOff = location.hostname !== COLLECT_HOST, cT = 0;
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* 저장 불가 환경 */ } };
+  const rid = () => Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+  const analyticsOn = () => { try { const c = JSON.parse(lsGet('attn.consent')); return !c || c.an !== false; } catch { return true; } };
+  function cSession() {
+    let vid = lsGet('attn.vid'); if (!vid) { vid = rid(); lsSet('attn.vid', vid); }
+    let sid = ss.get('attn.sid'), snum = Number(lsGet('attn.snum') || 0), src = null;
+    if (!sid) {
+      sid = rid(); snum += 1; lsSet('attn.snum', String(snum)); ss.set('attn.sid', sid);
+      const q = new URLSearchParams(location.search), ref = (() => { try { return document.referrer ? new URL(document.referrer).hostname : ''; } catch { return ''; } })();
+      src = q.get('utm_source') ? { source: q.get('utm_source'), medium: q.get('utm_medium') || '(not set)', campaign: q.get('utm_campaign') || '(not set)', content: q.get('utm_content') || '(not set)' }
+        : ref && ref !== location.hostname ? { source: ref, medium: 'referral', campaign: '(not set)', content: '(not set)' }
+        : { source: '(direct)', medium: '(none)', campaign: '(not set)', content: '(not set)' };
+      ss.set('attn.src', JSON.stringify(src));
+    }
+    try { src = src || JSON.parse(ss.get('attn.src')) || {}; } catch { src = {}; }
+    const device = matchMedia('(hover: none)').matches && innerWidth < 900 ? 'mobile' : innerWidth < 1100 && matchMedia('(hover: none)').matches ? 'tablet' : 'desktop';
+    return { vid, sid, snum: snum || 1, device, ...src };
+  }
+  function collect(row) {
+    if (cOff || !analyticsOn()) return;
+    const e = { event: row.event, t: Date.now() };
+    Object.keys(row).forEach((k) => { if (k !== 'event' && k !== 'ecommerce' && row[k] !== undefined) e[k] = row[k]; });
+    cq.push(e);
+    if (cq.length >= 20) cFlush(); else { clearTimeout(cT); cT = setTimeout(cFlush, 5000); }
+  }
+  function cFlush(beacon) {
+    if (cOff || !cq.length) return;
+    const body = JSON.stringify({ session: cSession(), events: cq.splice(0, 50) });
+    if (beacon && navigator.sendBeacon) { navigator.sendBeacon('/api/collect', new Blob([body], { type: 'application/json' })); return; }
+    fetch('/api/collect', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true })
+      .then((r) => { if (r.status === 503) cOff = true; }).catch(() => { /* 저장 실패는 화면 동작에 영향 없음 */ });
+  }
+  addEventListener('pagehide', () => cFlush(true));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') cFlush(true); });
   // 같은 창(세션)에서 AI 화면 노출은 기능별 1회만 기록(새로고침 포함)
   function trackView(feature) {
     const key = 'attn.viewed.' + feature;

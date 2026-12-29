@@ -7,7 +7,7 @@ Claude Code가 이 저장소에서 작업할 때 따르는 규칙. 작성 aaa.at
 
 ## 구조
 - `src/` 화면(정적 HTML·CSS·JS, 해시 라우팅 `#/` 홈 · `#/artist` 작가 소개글 · `#/taste` 고객 취향 추천)
-- `api/` Vercel 서버 함수(`draft.js` 소개글 초안 F-AI-01, `followup.js` 작가 인터뷰 꼬리 질문, `recommend.js` 취향 추천 F-AI-02, `catalog.js` 예시 작품 목록)
+- `api/` Vercel 서버 함수(`draft.js` 소개글 초안 F-AI-01, `followup.js` 작가 인터뷰 꼬리 질문, `recommend.js` 취향 추천 F-AI-02, `catalog.js` 예시 작품 목록, `collect.js` 이용 기록 저장)
 - `lib/` Gemini 호출·재시도·호출 제한(`gemini.js`), 예시 데이터(`catalog.js`, 실제 작가·작품 아님)
 - `openspec/` 기능 명세(요구사항·시나리오), `docs/sources.md` 근거 문서 링크
 
@@ -19,11 +19,13 @@ Claude Code가 이 저장소에서 작업할 때 따르는 규칙. 작성 aaa.at
 5. 375px 화면에서 가로 스크롤이 생기면 안 됨.
 6. 수치 기준(300자·30%·3분의 1·3점)은 목표 가설, 검증 전. 바꾸면 AI 기능명세서 6-3과 함께 갱신.
 7. 검색 등록: `src/google6d91866e4a64b74a.html`은 Search Console 소유권 확인 파일이라 지우지 않음. 출시 준비 중에는 `index.html`의 noindex 줄을 유지하고, 모든 페이지 설계가 끝나면 noindex 줄 삭제 → `src/sitemap.xml` 추가 → Search Console 사이트맵 제출·홈 URL 검사 순서로 진행. `robots.txt`의 AI 학습 수집 거부는 유지.
-8. 측정 동의: `index.html` 첫 스크립트가 동의 기본값을 정함. 분석은 허용, 광고 3종(ad_storage·ad_user_data·ad_personalization)은 처리방침 시행일 2026-12-30 0시(KST)부터 허용, `?test=1`은 미리 허용. 동의 배너(첫 방문 1회, 맨 아래 '쿠키 설정'으로 다시 열기)에서 고른 값은 localStorage `attn.consent`(an=사이트 개선, ad=광고)에 저장하고 gtag consent update·Clarity consentv2로 알림. 거부 시 `clarity('consent', false)`로 Clarity 쿠키 삭제. 광고 태그를 새로 켜거나(Meta 픽셀은 GTM에서 일시중지) 수집 범위를 바꾸면 처리방침 1·4·5·11항을 먼저 고치고 시행 7일 전에 알림.
+8. 측정 동의: `index.html` 첫 스크립트가 동의 기본값을 정함. 분석은 허용, 광고 3종(ad_storage·ad_user_data·ad_personalization)은 처리방침 시행일 2026-12-30 0시(KST)부터 허용, `?test=1`은 미리 허용. 동의 배너(첫 방문 1회, 맨 아래 '쿠키 설정'으로 다시 열기)에서 고른 값은 localStorage `attn.consent`(an=사이트 개선, ad=광고)에 저장하고 gtag consent update·Clarity consentv2로 알림. 거부 시 `clarity('consent', false)`로 Clarity 쿠키 삭제. 처리방침은 서비스 전반 기준의 표준 문구로 유지하고(2026-12-29), 기능이 바뀔 때마다 항목을 나열해 고치지 않음. 4항에 없는 새 위탁 회사, 새 종류의 정보(결제·고유식별정보 등), 목적 변경이 생길 때만 1·4·5·11항을 고치고 시행 7일 전에 알림(Meta 픽셀은 GTM에서 일시중지).
 9. UTM: `docs/utm-links.md` 규칙(DAY 7 교안 기준)만 사용. medium은 social·paid_social·referral·cpc·email만, campaign=활동 단위, content=위치·소재.
 10. 측정 범위·이름(2026-12-24): GTM은 실제 주소(attention-mvp-seven.vercel.app)에서만 실행(미리보기·로컬 방문은 GA4·Clarity 미수집). 이벤트 매개변수에 `source`·`medium`·`campaign`처럼 GA4 유입 출처 이름을 쓰지 않음(유입 출처를 덮어써 Unassigned 발생) → 화면·위치 구분은 `ui_from`. GA4 주소에는 #/화면이 남지 않으므로 모든 이벤트에 `screen`(현재 화면)을 붙이고 화면 이동은 `view_screen`으로 기록, `item_id`는 작품 번호(m…)로 보냄(2026-12-29, GTM 버전 12). GA4 이벤트는 GTM 태그 'GA4 - attention 사이트 이벤트'(트리거: 이벤트 이름이 영어 소문자·밑줄)로만 보내고, Meta 연동이 만든 GA4 이벤트 태그는 일시중지 상태로 둠(GTM 버전 13). 새 매개변수는 데이터 영역 변수(DLV)를 만들고 이 태그에 추가. 화면이 바뀌면 Clarity 맞춤 태그 `screen`(home·taste·artist·privacy 등)을 보냄(열 지도는 필터 → 맞춤 태그로 화면별 확인).
 
 11. 테스트 작품(2026-12-28): The Met 공개 소장품(CC0) 91점. 원본 목록 `scripts/met-works.tsv`(재료·주제·톤·장소는 큐레이터 판단값, 실제 판매가가 없어 가격은 비움 → 예산 선택·가격 정렬 자동 숨김) → `node scripts/gen-works.mjs`로 `lib/works.js`·`src/works.js` 생성. 이미지는 images.metmuseum.org 주소를 그대로 씀. 한 점 보기에 "이미지·작품 정보: The Met 공개 소장품(CC0) · 취향 진단을 위한 작품" 표시 유지(2026-12-28 확정). 실제 작가 작품으로 바꿀 때 이 목록을 교체.
+
+12. 이용 기록 저장(2026-12-29): `track()`이 GA4와 같은 이벤트를 묶어 `/api/collect`로 보냄 → 서버가 Firestore `events_raw`에 1묶음 1문서로 저장(서비스 계정 키 환경 변수 `FIREBASE_SA`, 키가 없으면 503으로 건너뜀). 실제 주소에서만, '사이트 개선' 동의를 끄면 보내지 않음. IP·이름·이메일 미저장, 방문자 번호는 임의 값(localStorage `attn.vid`). 분석용 CSV는 `node scripts/export-events.mjs 시작일 종료일`(합성 데이터 v2의 events_flat과 같은 열), 14개월 지난 기록은 `node scripts/export-events.mjs --prune`으로 삭제. 클라이언트는 `events_raw`를 읽거나 쓸 수 없음(firestore.rules에 허용 규칙 없음).
 
 ## 디자인 토큰 v0.6 (2026-12-22 브랜드 시안 v4 확정)
 - 배경 #F9F9F6 · 글자 #1F1D1C · 보조 #66665F · 선 #E6E6E1 / #D8D6D0 · 모래색 띠 #F2EEE6
