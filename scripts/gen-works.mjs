@@ -16,8 +16,19 @@ export const works = rows.map((r) => {
     img: 'https://images.metmuseum.org/CRDImages/' + path, src: 'https://www.metmuseum.org/art/collection/search/' + o.id
   };
 });
+// 가상 작가 테스트 작품(2026-12-29): scripts/our-works.tsv, 이미지 src/img/w/(AI로 만든 이미지·가상 작가, 판매하지 않음). 가격은 작가별 호당 기준(목표 가설, 검증 전)
+const [oh, ...orows] = readFileSync('scripts/our-works.tsv', 'utf8').trim().split('\n').map((l) => l.split('\t'));
+const ours = orows.map((r) => {
+  const o = Object.fromEntries(oh.map((h, i) => [h, r[i]]));
+  return {
+    id: o.id, title: o.title, artist: o.artist, year: o.year, medium: o.cat, mat: o.mat, size: o.size,
+    subject: o.subject, tone: o.tone, place: o.place, price: Number(o.price), status: 'sale', ai: true,
+    color: TONE_BG[o.tone] || '#D8D6D0', ar: o.ar, img: '/img/w/' + o.id + '.jpg'
+  };
+});
+works.unshift(...ours);
 const body = JSON.stringify(works, null, 0).replace(/},{/g, '},\n{');
-const note = '// 자동 생성 파일(scripts/gen-works.mjs) — 직접 고치지 않음. 이미지·정보: The Met 공개 소장품(CC0), 가격 없음(실제 판매가 아님), 장소·톤은 큐레이터 판단값\n';
+const note = '// 자동 생성 파일(scripts/gen-works.mjs) — 직접 고치지 않음. v… = 가상 작가 테스트 작품(AI 이미지, 판매하지 않음, 가격은 목표 가설), m… = The Met 공개 소장품(CC0, 가격 없음)\n';
 writeFileSync('lib/works.js', note + 'export const WORKS = ' + body + ';\n');
 writeFileSync('src/works.js', note + 'window.ATTN_WORKS = ' + body + ';\n');
 console.log('작품 ' + works.length + '점 생성');
