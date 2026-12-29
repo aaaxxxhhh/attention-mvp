@@ -7,7 +7,8 @@ Claude Code가 이 저장소에서 작업할 때 따르는 규칙. 작성 aaa.at
 
 ## 구조
 - `src/` 화면(정적 HTML·CSS·JS, 해시 라우팅 `#/` 홈 · `#/artist` 작가 소개글 · `#/taste` 고객 취향 추천)
-- `api/` Vercel 서버 함수(`draft.js` 소개글 초안 F-AI-01, `followup.js` 작가 인터뷰 꼬리 질문, `recommend.js` 취향 추천 F-AI-02, `catalog.js` 예시 작품 목록, `collect.js` 이용 기록 저장)
+- `api/` Vercel 서버 함수(`draft.js` 소개글 초안 F-AI-01, `followup.js` 작가 인터뷰 꼬리 질문, `recommend.js` 취향 추천 F-AI-02, `catalog.js` 예시 작품 목록, `collect.js` 이용 기록 저장, `site.js` 사이트 데이터, `admin.js` 관리자 API)
+- `src/admin.html`·`admin.js`·`admin.css` 관리자 페이지(/admin.html), `src/boot.js` 사이트 시작 시 /api/site 값을 받아 app.js 실행
 - `lib/` Gemini 호출·재시도·호출 제한(`gemini.js`), 예시 데이터(`catalog.js`, 실제 작가·작품 아님)
 - `openspec/` 기능 명세(요구사항·시나리오), `docs/sources.md` 근거 문서 링크
 
@@ -28,7 +29,8 @@ Claude Code가 이 저장소에서 작업할 때 따르는 규칙. 작성 aaa.at
 
 12. 이용 기록 저장(2026-12-29): `track()`이 GA4와 같은 이벤트를 묶어 `/api/collect`로 보냄 → 서버가 Firestore `events`에 이벤트 1건 = 문서 1개로 저장(문서 ID는 한국 시간순, 방문 정보·한국 시간 칸 포함)(서비스 계정 키 환경 변수 `FIREBASE_SA`, 키가 없으면 503으로 건너뜀). 실제 주소에서만, '사이트 개선' 동의를 끄면 보내지 않음. IP·이름·이메일 미저장, 방문자 번호는 임의 값(localStorage `attn.vid`). 분석용 CSV는 `node scripts/export-events.mjs 시작일 종료일`(합성 데이터 v2의 events_flat과 같은 열), 14개월 지난 기록은 `node scripts/export-events.mjs --prune`으로 삭제. 클라이언트는 `events`를 읽거나 쓸 수 없음(firestore.rules에 허용 규칙 없음).
 
-## 디자인 토큰 v0.6 (2026-12-22 브랜드 시안 v4 확정)
+13. 관리자 페이지(2026-12-29): `/admin.html`. Firebase 로그인 → `/api/admin`이 Google 로그인 서버(accounts:lookup)로 토큰을 확인하고 이메일이 환경 변수 `ADMIN_EMAILS`(쉼표로 여러 개)에 있을 때만 통과. 저장: Firestore `admin/settings`(기능 켜고 끄기·추천 숫자·큐레이터 선정·취향 진단·대체 작품·홈 배너), `works_admin/{id}`(작품 수정분·새 작품, 삭제는 deleted: true) / 이미지: Vercel Blob 스토어 attention-works(public, icn1, `BLOB_READ_WRITE_TOKEN`), 화면에서 긴 변 1600px JPEG로 줄여 올림. `lib/site.js`가 기본 작품(lib/works.js)과 저장값을 합침(20초 캐시, 저장값이 없거나 실패하면 기본값). 고객 화면은 `boot.js`가 `/api/site`를 받아 `window.ATTN_SET`(기능·선정·배너)을 넣고 app.js 실행(2.5초 넘으면 기본값으로 시작). 끈 기능은 body `off-키` 클래스와 app.js `FEAT()`로 숨김. 새 기능을 만들면 `lib/site.js` FEATURES에 추가하고 화면에서 FEAT()로 감쌀 것.
+ (2026-12-22 브랜드 시안 v4 확정)
 - 배경 #F9F9F6 · 글자 #1F1D1C · 보조 #66665F · 선 #E6E6E1 / #D8D6D0 · 모래색 띠 #F2EEE6
 - 빨강 #C8432D = 주목의 점(로고 · 지금 메뉴 · 큐레이터 선정)에만. 마우스를 올린 작품은 빨강 55% 투명 라인(여백 없이 작품 가장자리)
 - 버건디 #7A2E2E = 내가 담은 것(접힌 모서리 · 마이 어텐션 숫자)에만. 파란색·하늘색은 쓰지 않음

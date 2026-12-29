@@ -4,13 +4,11 @@
 //  4) 고른 작품 우선 — 소장품 점수 상한, 소장품 언급은 추천의 3분의 1까지
 //  5) 결과가 3점 미만이면 예산을 한 단계 넓힌 작품, 0점이면 이번 주 선정 작품
 import { generate, guard, MODEL } from '../lib/gemini.js';
-import { QUIZ, CANDIDATES, BUDGETS, OWNED, WEEKLY, HAS_PRICE } from '../lib/catalog.js';
+import { BUDGETS, OWNED } from '../lib/catalog.js';
+import { catalog } from '../lib/site.js'; // 관리자 페이지 설정(진단 작품·추천 후보·대체 작품·숫자) 반영, 2026-12-29
 
 const KEYS = [['medium', '재료'], ['subject', '주제'], ['tone', '톤']];
 const BANNED = ['투자 가치', '투자가치', '가격 상승', '재테크', '수익률', '오를'];
-const MAX_PER_ARTIST = 2;
-const SHOW = 6;
-const MIN_RESULT = 3; // 이보다 적으면 대안 묶음
 const ALT_SHOW = 3;
 const OWNED_WEIGHT = 0.5; // 테스트 규칙 — 명세서 미반영
 const BUDGET_KEYS = Object.keys(BUDGETS);
@@ -54,6 +52,9 @@ function mode(arr, k = 1) {
 
 export default async function handler(req, res) {
   if (!guard(req, res)) return;
+  const { settings, QUIZ, CANDIDATES, WEEKLY, HAS_PRICE } = await catalog();
+  const N = settings.nums, F = settings.features;
+  const SHOW = Math.min(12, Math.max(1, Number(N.show) || 6)), MAX_PER_ARTIST = Math.max(1, Number(N.maxPerArtist) || 2), MIN_RESULT = Math.max(0, Number.isFinite(Number(N.minResult)) ? Number(N.minResult) : 3); // MIN_RESULT보다 적으면 대안 묶음
   const b = req.body || {};
   const picked = QUIZ.filter((q) => Array.isArray(b.picked) && b.picked.includes(q.id));
   if (picked.length < 3) return res.status(400).json({ error: 'need_three', message: '끌리는 작품을 3개 이상 골라 주세요' });
@@ -115,7 +116,7 @@ export default async function handler(req, res) {
   const topPicked = mode(KEYS.flatMap(([k]) => picked.map((p) => p[k])), 2);
 
   const card = (c, reason) => ({
-    id: c.id, title: c.title, artist: c.artist, price: c.price, color: c.color, ar: c.ar, medium: c.medium, img: c.img || '',
+    id: c.id, title: c.title, artist: c.artist, price: c.price, color: c.color, ar: c.ar, medium: c.medium, img: c.img || '', badge: c.badge || '', mat: c.mat || '', size: c.size || '', ai: !!c.ai,
     overlaps: c.ov.map((o) => `${o.label} ${o.value}${o.picked ? `(고른 작품 ${o.picked})` : ''}${o.fromOwned.length ? `(소장품: ${o.fromOwned.join('·')})` : ''}`),
     ownedMention: allowOwned.has(c.id), reason: String(reason || '').replace(SOURCE_LABEL, '').trim()
   });
@@ -134,7 +135,7 @@ export default async function handler(req, res) {
   if (b.simulate === 'fail') {
     return res.status(200).json({ fallback: true, simulated: true, summary: fallbackSummary, ...extra, items: main.map((c) => card(c, fixedReason(c))), alt: altKind ? { kind: altKind, items: alt.map((c) => card(c, fixedReason(c))) } : null, meta: { model: '-', ms: 0, log: [{ try: 1, model: '-', ms: 0, result: '오류 체험(강제 실패)' }], ...metaBase() } });
   }
-  if (!aiTargets.length) {
+  if (!aiTargets.length || F.aiReason === false) { // AI 추천 이유를 끈 경우(관리자 기능 설정)도 규칙 기반 문구
     return res.status(200).json({ fallback: false, summary: fallbackSummary, ...extra, items: main.map((c) => card(c, fixedReason(c))), alt: altKind ? { kind: altKind, items: alt.map((c) => card(c, fixedReason(c))) } : null, meta: { model: '-', ms: 0, log: [], ...metaBase() } });
   }
 

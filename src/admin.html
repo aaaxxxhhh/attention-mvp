@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>attention 관리자</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<!-- 로그인 -->
+<section id="vLogin" class="login" hidden>
+  <form class="lcard" id="lForm" novalidate>
+    <p class="logo"><i aria-hidden="true"></i>attention <span>관리자</span></p>
+    <h1>관리자 로그인</h1>
+    <p class="hint">관리자로 등록된 계정으로 로그인해 주세요.</p>
+    <label class="lb">이메일<input class="f" id="lEmail" type="email" autocomplete="username" required></label>
+    <label class="lb">비밀번호<input class="f" id="lPw" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="lErr" role="alert"></p>
+    <button class="btn on" id="lGo" type="submit">로그인하기</button>
+    <a class="txt" href="/">사이트로 돌아가기 →</a>
+  </form>
+</section>
+
+<!-- 관리자 화면 -->
+<div id="vApp" class="app" hidden>
+  <nav class="side" aria-label="관리자 메뉴">
+    <p class="logo"><i aria-hidden="true"></i>attention <span>관리자</span></p>
+    <a href="#works" data-tab="works">작품 관리</a>
+    <a href="#edit" data-tab="edit">작품 정보 입력</a>
+    <a href="#curation" data-tab="curation">큐레이터 선정</a>
+    <a href="#hero" data-tab="hero">홈 배너</a>
+    <a href="#features" data-tab="features">기능 설정</a>
+    <div class="sfoot"><a href="/" target="_blank" rel="noopener">사이트 보기 →</a><span id="who"></span><button class="txt" id="logout" type="button">로그아웃</button></div>
+  </nav>
+  <main class="main">
+    <p class="msg" id="msg" role="status" hidden></p>
+    <div id="warn"></div>
+
+    <!-- 작품 관리 -->
+    <section data-view="works" hidden>
+      <header class="hd"><div><h1>작품 관리</h1><p class="sub" id="wSub"></p></div><a class="btn on" href="#edit">새 작품 등록하기</a></header>
+      <div class="sum" id="wSum"></div>
+      <div class="filters">
+        <label class="search"><span>찾기</span><input id="fQ" type="search" placeholder="작품명·작가명"></label>
+        <label>출처<select class="sel" id="fOrigin"><option value="">전체</option><option value="ours">가상 작가</option><option value="met">The Met</option><option value="new">새로 등록</option></select></label>
+        <label>분류<select class="sel" id="fCat"><option value="">전체</option></select></label>
+        <label>배지<select class="sel" id="fBadge"><option value="">전체</option><option value="ai">AI MADE</option><option value="human">HUMAN MADE</option><option value="none">표시 안 함</option></select></label>
+        <label>상태<select class="sel" id="fStatus"><option value="">전체</option><option value="sale">판매 중</option><option value="sold">판매 완료</option><option value="hidden">숨김</option></select></label>
+      </div>
+      <p class="hint">칸을 누르면 바로 고쳐 저장할 수 있어요. 작품 이미지를 누르면 새 이미지로 바꿀 수 있어요.</p>
+      <div class="tbox"><table class="t" id="wTable">
+        <thead><tr>
+          <th scope="col" style="width:24%">작품 · 작가</th><th scope="col" style="width:7%">제작 연도</th><th scope="col" style="width:10%">분류</th>
+          <th scope="col" style="width:14%">크기</th><th scope="col" style="width:8%">가격(만 원)</th><th scope="col" style="width:10%">배지</th>
+          <th scope="col" style="width:8%">상태</th><th scope="col" style="width:6%">홈 공개</th><th scope="col" style="width:7%">큐레이터 선정</th><th scope="col" style="width:6%">추천 후보</th>
+        </tr></thead>
+        <tbody id="wBody"></tbody>
+      </table></div>
+      <div class="pager" id="wPager"></div>
+      <input type="file" id="imgPick" accept="image/jpeg,image/png,image/webp" hidden>
+    </section>
+
+    <!-- 작품 정보 입력 -->
+    <section data-view="edit" hidden>
+      <header class="hd"><div><p class="crumb"><a href="#works">작품 관리</a> / <span id="eCrumb">새 작품</span></p><h1>작품 정보 입력</h1></div>
+        <div class="row"><button class="btn" id="eDel" type="button" hidden>작품 삭제</button><button class="btn on" id="eSave" type="button">저장하고 사이트에 반영하기</button></div></header>
+      <div class="cols">
+        <div class="col">
+          <section class="card imgcard">
+            <div class="eimg"><img id="eImg" alt="" hidden><span id="eImgPh">이미지 없음</span></div>
+            <div><h2>작품 이미지 <b class="req">*</b></h2>
+              <p class="hint">JPG·PNG·WEBP를 골라 주세요. 긴 변 1200px 이상이면 크게 봐도 선명해요. 올리면 비율을 자동으로 읽고 긴 변 1600px로 줄여 저장해요.</p>
+              <label class="btn sm">이미지 고르기<input type="file" id="eFile" accept="image/jpeg,image/png,image/webp" hidden></label>
+              <p class="hint" id="eImgInfo"></p></div>
+          </section>
+          <section class="card">
+            <h2>기본 정보</h2>
+            <div class="g2">
+              <label class="lb"><span>작품명 <b class="req">*</b></span><input class="f" id="eTitle" maxlength="80"></label>
+              <label class="lb"><span>작가명 <b class="req">*</b></span><input class="f" id="eArtist" maxlength="40" list="artistList"><datalist id="artistList"></datalist></label>
+              <label class="lb">제작 연도<input class="f" id="eYear" maxlength="20" inputmode="numeric"></label>
+              <label class="lb">재료 상세<input class="f" id="eMat" maxlength="80" placeholder="예) 캔버스에 유채"></label>
+            </div>
+            <div class="lb"><span>분류 <span class="hint il">하나를 고르세요 · 맞는 분류가 없으면 기타를 눌러 직접 써 주세요</span></span><div class="chips" id="eCat"></div>
+              <input class="f short" id="eCatEtc" maxlength="30" placeholder="예) 섬유 · 조각 · 디지털 아트" aria-label="기타 분류 직접 입력" hidden></div>
+            <label class="lb">크기 (사이트 표시 문구)<input class="f" id="eSize" maxlength="60" placeholder="예) 72.7×60.6cm (20호 F형)"></label>
+            <div class="g4 ho">
+              <label class="lb">세로(cm)<input class="f" id="hH" inputmode="decimal"></label>
+              <label class="lb">가로(cm)<input class="f" id="hW" inputmode="decimal"></label>
+              <label class="lb">캔버스 형<select class="f" id="hT"><option value="F">F형(인물)</option><option value="P">P형(풍경)</option><option value="M">M형(바다)</option><option value="S">S형(정방)</option></select></label>
+              <button class="btn sm" id="hGo" type="button">호수 찾아 크기 채우기</button>
+            </div>
+            <p class="hint" id="hMsg"></p>
+          </section>
+          <section class="card">
+            <h2>가격 · 판매 상태</h2>
+            <div class="lb">판매 상태<div class="chips" id="eStatus"></div></div>
+            <div class="g2">
+              <label class="lb">가격(만 원)<input class="f" id="ePrice" inputmode="numeric" placeholder="비우면 '가격 없음'"></label>
+              <label class="lb"><span>호당 가격(만 원) <span class="hint il">입력하면 호수 × 호당 가격으로 계산</span></span><input class="f" id="ePerHo" inputmode="numeric"></label>
+            </div>
+            <p class="hint" id="ePriceMsg"></p>
+          </section>
+          <section class="card">
+            <h2>취향 추천 정보</h2>
+            <p class="hint">고객이 고른 작품과 주제·톤이 겹칠수록 추천 순위가 올라가요</p>
+            <div class="lb">주제<div class="chips" id="eSubject"></div></div>
+            <div class="lb">톤<div class="chips" id="eTone"></div></div>
+            <div class="lb">어울리는 공간<div class="chips" id="ePlace"></div></div>
+          </section>
+          <section class="card">
+            <h2>노출 · 표시</h2>
+            <div class="swrow"><span>홈 '모든 작품'에 공개</span><button type="button" class="sw" id="eHome" aria-label="홈 공개"></button></div>
+            <div class="swrow"><span>이번 주 큐레이터 선정 <span class="hint il">순서는 큐레이터 선정 화면에서</span></span><button type="button" class="sw" id="eCur" aria-label="큐레이터 선정"></button></div>
+            <div class="swrow"><span>취향 추천 후보에 넣기</span><button type="button" class="sw" id="eRec" aria-label="추천 후보"></button></div>
+            <div class="swrow"><span>취향 진단 작품으로 쓰기</span><button type="button" class="sw" id="eQuiz" aria-label="취향 진단 작품"></button></div>
+            <div class="lb">배지<div class="chips" id="eBadge"></div></div>
+            <label class="lb">한 점 보기 아래 안내 문구<input class="f" id="eNote" maxlength="120" placeholder="예) AI MADE · 가상 작가의 테스트용 작품이며 판매하지 않습니다"></label>
+          </section>
+          <section class="card">
+            <h2>작품 소개글</h2>
+            <textarea class="f" id="eIntro" rows="5" maxlength="2000" placeholder="작가 인터뷰로 완성한 소개글을 붙여 넣어 주세요"></textarea>
+          </section>
+        </div>
+        <aside class="col side2">
+          <section class="card"><h2>추천 카드 미리보기</h2><div id="ePrev" class="prev"></div></section>
+          <section class="card"><h2>입력 확인</h2><div id="eCheck"></div></section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 큐레이터 선정 -->
+    <section data-view="curation" hidden>
+      <header class="hd"><div><h1>큐레이터 선정</h1><p class="sub">홈 '이번 주 큐레이터 선정', 취향 진단 작품, 추천이 비었을 때 보여 줄 작품을 고르고 순서를 정해요</p></div><button class="btn on save-set" type="button">저장하고 사이트에 반영하기</button></header>
+      <section class="blk"><div class="bh"><h2>이번 주 큐레이터 선정 <span class="cnt" id="cCurCnt"></span></h2>
+        <div class="row"><label class="lb inl">선정 기간<input class="f sm" id="cFrom" type="date"></label><span>~</span><input class="f sm" id="cTo" type="date" aria-label="선정 기간 끝"></div></div>
+        <div class="slots" id="cCur"></div><p class="hint" id="cCurHint"></p></section>
+      <section class="blk"><div class="bh"><h2>취향 진단 작품 <span class="cnt" id="cQuizCnt"></span></h2><span class="tag" id="cQuizMix"></span></div>
+        <div class="slots" id="cQuiz"></div><p class="hint">진단 작품은 추천 결과에 나오지 않아요. 3점 이상 필요하고, 9점을 권장해요.</p></section>
+      <section class="blk"><div class="bh"><h2>추천이 비었을 때 보여 줄 작품 <span class="cnt" id="cWeekCnt"></span></h2></div>
+        <div class="slots" id="cWeek"></div><p class="hint">조건에 맞는 작품이 없을 때 '이번 주 큐레이터가 고른 작품'으로 보여요. 추천 후보인 작품만 보여요.</p></section>
+    </section>
+
+    <!-- 홈 배너 -->
+    <section data-view="hero" hidden>
+      <header class="hd"><div><h1>홈 배너</h1><p class="sub">배너마다 대상 1명 · 버튼 1개. 켠 배너만 이 순서대로 홈 첫 화면에 보여요</p></div>
+        <div class="row"><button class="btn" id="hAdd" type="button">+ 배너 추가</button><button class="btn on save-set" type="button">저장하고 사이트에 반영하기</button></div></header>
+      <div id="hList"></div>
+    </section>
+
+    <!-- 기능 설정 -->
+    <section data-view="features" hidden>
+      <header class="hd"><div><h1>기능 설정</h1><p class="sub" id="fSub"></p></div>
+        <div class="row"><button class="btn" id="fReset" type="button">되돌리기</button><button class="btn on save-set" type="button">저장하고 사이트에 반영하기</button></div></header>
+      <div id="fList"></div>
+    </section>
+  </main>
+</div>
+
+<!-- 작품 고르기 창 -->
+<div class="pick" id="pick" hidden><div class="pcard" role="dialog" aria-modal="true" aria-labelledby="pT">
+  <div class="ph"><h2 id="pT">작품 고르기</h2><button type="button" class="txt" id="pClose">닫기</button></div>
+  <input class="f" id="pQ" type="search" placeholder="작품명·작가명으로 찾기">
+  <div class="plist" id="pList"></div>
+</div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="/firebase-config.js"></script>
+<script src="/admin.js"></script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 # 검색 수집은 허용(noindex 태그를 읽을 수 있게), AI 학습용 수집은 거부
 User-agent: *
 Allow: /
+Disallow: /admin.html
 
 User-agent: Google-Extended
 Disallow: /

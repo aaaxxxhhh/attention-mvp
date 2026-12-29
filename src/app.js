@@ -10,6 +10,10 @@
     : `<div class="${cls}" style="aspect-ratio:${w.ar};background:${w.color}"></div>`;
   const len = (s) => [...String(s || '').trim()].length;
   const MIN_WAIT = 2400; // 대기 장면을 2~3초 보여 줌(진행 문구 3단계)
+  // 관리자 페이지 설정(2026-12-29, /api/site → boot.js가 window.ATTN_SET에 넣음). 없으면 모든 기능 켬
+  const SET = window.ATTN_SET || {};
+  const FEAT = (k) => !SET.features || SET.features[k] !== false;
+  Object.keys(SET.features || {}).forEach((k) => { if (SET.features[k] === false) document.body.classList.add('off-' + k); });
 
   /* ---------- 측정: dataLayer 이벤트 (AI 지표 정의서·이벤트 추적 계획서 v1) ---------- */
   // 이름·이메일·답변 원문·소개글 원문은 보내지 않음. 이벤트 이름은 영어 소문자+밑줄, 값은 매개변수로만 보냄
@@ -63,6 +67,7 @@
   function cFlush(beacon) {
     if (cOff || !cq.length) return;
     const body = JSON.stringify({ session: cSession(), events: cq.splice(0, 50) });
+    if (!FEAT('collect')) return; // 관리자 기능 설정에서 '이용 기록 저장'을 끈 경우
     if (beacon && navigator.sendBeacon) { navigator.sendBeacon('/api/collect', new Blob([body], { type: 'application/json' })); return; }
     fetch('/api/collect', { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true })
       .then((r) => { if (r.status === 503) cOff = true; }).catch(() => { /* 저장 실패는 화면 동작에 영향 없음 */ });
@@ -276,7 +281,7 @@
     else if (a === 'deny') applyConsent(false, false);
     else if (a === 'save') applyConsent($('cbAn').checked, $('cbAd').checked);
   });
-  if (!local.get('attn.consent', null)) openConsent(false);
+  if (!local.get('attn.consent', null) && FEAT('consent')) openConsent(false);
   /* ---------- 회원가입(체험용): 입력값은 서버로 보내지 않고 이 창(sessionStorage)에만 보관 ---------- */
   const ags = [...document.querySelectorAll('.ag')];
   $('agAll').onchange = (e) => ags.forEach((c) => { c.checked = e.target.checked; });
@@ -468,26 +473,33 @@
   // 테스트 작품: src/works.js(자동 생성). v… = 가상 작가 테스트 작품(AI 이미지, 판매하지 않음, 2026-12-29), m… = The Met 공개 소장품(CC0, 가격 없음)
   const WORKS = window.ATTN_WORKS || [];
   const WBY = Object.fromEntries(WORKS.map((w) => [w.id, w]));
-  const toItem = (w, key) => ({ key, id: w.id, title: w.title, artist: w.artist, price: Number.isFinite(w.price) ? Number(w.price).toLocaleString('ko-KR') + '만 원' : '', medium: w.mat, size: w.size, year: w.year, ar: w.ar, color: w.color, hm: !w.ai, ai: !!w.ai, img: w.img, src: w.src });
+  const toItem = (w, key) => ({ key, id: w.id, title: w.title, artist: w.artist, price: Number.isFinite(w.price) ? Number(w.price).toLocaleString('ko-KR') + '만 원' : '', medium: w.mat, size: w.size, year: w.year, ar: w.ar, color: w.color, hm: w.badge ? w.badge === 'human' : !w.ai, ai: w.badge ? w.badge === 'ai' : !!w.ai, note: w.note || '', sold: w.status === 'sold', img: w.img, src: w.src });
   // 이번 주 큐레이터 선정 8점(c0은 컬렉터 배너, c2는 작가 배너 작품)
-  const CUR_IDS = ['m436528', 'm437680', 'm56915', 'm910524', 'm11120', 'm438551', 'm40445', 'm261941'];
-  const QUIZ_IDS = ['m436535', 'm39799', 'm42301', 'm11121', 'm437881', 'm283626', 'm50486', 'm438417', 'm436964'];
+  const CUR_IDS = Array.isArray(SET.curated) ? SET.curated : ['m436528', 'm437680', 'm56915', 'm910524', 'm11120', 'm438551', 'm40445', 'm261941'];
+  const QUIZ_IDS = Array.isArray(SET.quiz) ? SET.quiz : ['m436535', 'm39799', 'm42301', 'm11121', 'm437881', 'm283626', 'm50486', 'm438417', 'm436964'];
   const CUR = CUR_IDS.filter((id) => WBY[id]).map((id, i) => toItem(WBY[id], 'c' + i));
   CUR.forEach((w) => { ITEMS[w.key] = w; });
-  const ALL = WORKS.filter((w) => !CUR_IDS.includes(w.id) && !QUIZ_IDS.includes(w.id)).map((w, i) => toItem(w, 'a' + i));
-  const ALL_MAX = ALL.length, ALL_STEP = 8;
+  const ALL = WORKS.filter((w) => w.home !== false && !CUR_IDS.includes(w.id) && !QUIZ_IDS.includes(w.id)).map((w, i) => toItem(w, 'a' + i));
+  const ALL_MAX = FEAT('allScroll') ? ALL.length : Math.min(12, ALL.length), ALL_STEP = 8;
   ALL.forEach((w) => { ITEMS[w.key] = w; });
 
   // 히어로 캐러셀: 배너마다 대상 1명·버튼 1개. 자동으로 넘기지 않음(직접 넘김: 화살표·막대·밀기)
   // 관리자 페이지가 생기면 이 목록(노출 여부·순서·작품·문구·버튼)을 관리자 설정에서 불러옴
-  const HERO = [
-    { id: 'collector', show: true, who: '컬렉터님께', title: ['내 취향,', '내가 아는 것보다', '더 깊이'], desc: '마음이 가는 작품 3점만 골라 주세요. 그 안에 숨은 취향을 읽고, 내 공간에 어울릴 작품을 찾아 드려요.', btn: '작품 3점 고르고 내 취향 작품 찾기', href: '#/taste', work: 'c0' },
-    { id: 'artist', show: true, who: '작가님께', title: ['작업 이야기,', '말로는 되는데', '글로는 막막했다면'], desc: '대화하듯 질문에 답하면, 작가님의 말 속 이야기를 더 깊이 끌어내 소개글로 완성해요. attention이 고객에게 소개할게요.', btn: '작가님이신가요? 작품 소개하기', href: '#/artist', work: 'c2' },
-    { id: 'pick', show: false, who: '이번 주 선정', title: ['이번 주,', '큐레이터의 눈길이', '머문 곳'], desc: 'attention 큐레이터가 직접 고른 신진 작가의 작품을 가장 먼저 만나보세요.', btn: '이번 주 선정 작품 보기', to: 'galCur', work: 'c1' }
-  ].filter((h) => h.show);
+  const HERO_DEF = [
+    { id: 'collector', show: true, who: '컬렉터님께', title: '내 취향,\n내가 아는 것보다\n더 깊이', desc: '마음이 가는 작품 3점만 골라 주세요. 그 안에 숨은 취향을 읽고, 내 공간에 어울릴 작품을 찾아 드려요.', btn: '작품 3점 고르고 내 취향 작품 찾기', to: 'taste', work: CUR_IDS[0] },
+    { id: 'artist', show: true, who: '작가님께', title: '작업 이야기,\n말로는 되는데\n글로는 막막했다면', desc: '대화하듯 질문에 답하면, 작가님의 말 속 이야기를 더 깊이 끌어내 소개글로 완성해요. attention이 고객에게 소개할게요.', btn: '작가님이신가요? 작품 소개하기', to: 'artist', work: CUR_IDS[2] }
+  ];
+  const HERO = (Array.isArray(SET.hero) && SET.hero.length ? SET.hero : HERO_DEF)
+    .filter((h) => h.show && (h.to !== 'artist' || FEAT('artistMenu')))
+    .map((h, i) => {
+      const key = 'h' + i;
+      if (WBY[h.work]) ITEMS[key] = toItem(WBY[h.work], key);
+      return { id: h.id || key, who: h.who || '', title: String(h.title || '').split('\n'), desc: h.desc || '', btn: h.btn || '보러 가기',
+        href: h.to === 'artist' ? '#/artist' : h.to === 'cur' ? '#/' : '#/taste', to: h.to === 'cur' ? 'galCur' : undefined, work: ITEMS[key] ? key : 'c0' };
+    });
   let heroI = 0;
   function drawHero() {
-    const h = HERO[heroI], w = ITEMS[h.work] || CUR[0];
+    const h = HERO[heroI], w = ITEMS[h.work] || CUR[0] || ALL[0];
     $('heroText').innerHTML = `<p class="eyebrow">${esc(h.who)}</p><h1>${h.title.map(esc).join('<br>')}</h1><p class="sub">${esc(h.desc)}</p>`
       + `<div class="row"><a class="pill pill-on" href="${h.href || '#/'}"${h.to ? ` data-to="${h.to}"` : ''} data-hero="${h.id}">${esc(h.btn)}</a></div>`;
     $('heroFig').innerHTML = `${art(w, 'img', `${w.title} · ${w.artist}`)}<figcaption class="hcap"><b>${esc(w.artist)}</b> · <span class="ti">${esc(w.title)}</span> · ${esc(w.medium)}</figcaption>`;
@@ -502,7 +514,7 @@
   let tx = null;
   $('hero').addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
   $('hero').addEventListener('touchend', (e) => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(dx) > 50) heroGo(dx < 0 ? 1 : -1); });
-  drawHero();
+  if (HERO.length) drawHero(); else $('hero').hidden = true;
 
   // 작품 목록(주목 모드): 같은 폭 칸·위쪽 정렬. 기본은 작품만 보임
   // 마우스를 0.25초 올리면 그 작품에 주목(옅은 붉은 라인·작가명·작품명), 나머지는 천천히 옅어짐. 칸 위치는 그대로. 클릭하면 한 점 보기(정보 전체)
@@ -556,17 +568,17 @@
     const surf = $('oneStage').querySelector('.surface');
     if (surf) { surf.classList.add('oneart'); surf.insertAdjacentHTML('beforeend', earHtml(oneK, w.title)); }
     const done = auth.on && inqList().includes(oneK);
-    $('oneInfo').innerHTML = `<div class="bdgs">${cur ? '<span class="badge cur">큐레이터 선정</span>' : ''}${w.hm ? '<span class="badge mk">HUMAN MADE</span>' : ''}${w.ai ? '<span class="badge mk">AI MADE</span>' : ''}</div>`
+    $('oneInfo').innerHTML = `<div class="bdgs">${cur ? '<span class="badge cur">큐레이터 선정</span>' : ''}${FEAT('madeBadge') && w.hm ? '<span class="badge mk">HUMAN MADE</span>' : ''}${FEAT('madeBadge') && w.ai ? '<span class="badge mk">AI MADE</span>' : ''}</div>`
       + `<p class="wa">${esc(w.artist)}</p><h2 class="wt" id="oneTitle">${esc(w.title)}</h2>`
-      + `<p class="wm">${esc(w.medium)}${w.size ? ' · ' + esc(w.size) : ''}${w.year ? ' · ' + esc(w.year) : ''}</p>${w.price ? `<p class="wp">${esc(w.price)}</p>` : ''}`
+      + `<p class="wm">${esc(w.medium)}${w.size ? ' · ' + esc(w.size) : ''}${w.year ? ' · ' + esc(w.year) : ''}</p>${w.sold ? '<p class="wp">판매 완료</p>' : w.price ? `<p class="wp">${esc(w.price)}</p>` : ''}`
       + '<div class="oacts">'
       + (on ? `<div class="orow"><button type="button" class="pill" data-on="${esc(oneK)}">마이 어텐션 ON</button><a class="pill" href="#/custom?k=${encodeURIComponent(oneK)}">액자 커스텀</a></div>` : '')
       + (auth.on ? (done ? '<button type="button" class="pill done" disabled>✓ 알림 신청 완료</button><p class="okline">문의가 열리면 이메일로 바로 알려 드릴게요</p>'
         : `<button type="button" class="pill" data-inq="${esc(oneK)}">구매 문의하기</button>`) : '')
       + '</div>'
       + (on ? '' : '<p class="ohint">작품 오른쪽 위 귀퉁이를 누르면 마이 어텐션에 담겨요</p>')
-      + (w.src ? '<p class="osrc">이미지·작품 정보: The Met 공개 소장품(CC0) · 취향 진단을 위한 작품</p>' : '')
-      + (w.ai ? '<p class="osrc">AI MADE · 가상 작가의 테스트용 작품이며 판매하지 않습니다</p>' : '');
+      + (w.src && FEAT('metNote') ? '<p class="osrc">이미지·작품 정보: The Met 공개 소장품(CC0) · 취향 진단을 위한 작품</p>' : '')
+      + (w.note && FEAT('aiNote') ? `<p class="osrc">${esc(w.note)}</p>` : '');
   }
   function openOne(k, src) {
     if (!ITEMS[k]) return;
@@ -684,7 +696,7 @@
     const x = iItem();
     if (iv.depth === 0) x.a = v; else x.turns.push({ q: iv.cur, a: v });
     iThread();
-    if (iv.depth >= MAX_FOLLOW) nextTheme(); else followUp();
+    if (iv.depth >= MAX_FOLLOW || !FEAT('followup')) nextTheme(); else followUp(); // 꼬리 질문을 끄면 기본 질문만
   }
   function startInterview() {
     $('aErr').textContent = '';
@@ -853,9 +865,10 @@
   }
   $('quiz').addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (!b) return; const id = b.dataset.w; picked = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]; renderQuiz(); });
   function renderGroups() {
-    $('groups').innerHTML = GROUPS.filter(([k]) => k !== 'budgets' || BUDGETS.length).map(([k, name, opts]) => `<p class="hint" style="margin-top:14px;color:var(--ink);font-weight:500">${name}</p><div class="opts">${(opts || BUDGETS).map((o) => `<button type="button" class="chip" data-g="${k}" data-o="${esc(o)}" aria-pressed="${sel[k].includes(o)}">${esc(o)}</button>`).join('')}</div>`).join('');
+    $('groups').innerHTML = GROUPS.filter(([k]) => (k !== 'budgets' || BUDGETS.length) && FEAT(k === 'budgets' ? 'budget' : k)).map(([k, name, opts]) => `<p class="hint" style="margin-top:14px;color:var(--ink);font-weight:500">${name}</p><div class="opts">${(opts || BUDGETS).map((o) => `<button type="button" class="chip" data-g="${k}" data-o="${esc(o)}" aria-pressed="${sel[k].includes(o)}">${esc(o)}</button>`).join('')}</div>`).join('');
   }
   $('groups').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; const k = b.dataset.g, o = b.dataset.o; sel[k] = sel[k].includes(o) ? sel[k].filter((x) => x !== o) : [...sel[k], o]; renderGroups(); });
+  if (!FEAT('owned')) { const ob = $('ownedBox'); [ob, ob.previousElementSibling, ob.previousElementSibling && ob.previousElementSibling.previousElementSibling].forEach((el) => { if (el) el.hidden = true; }); }
   function renderOwned() {
     $('ownedBox').innerHTML = OWNED.map((o) => `<button type="button" class="chip" data-own="${o.id}" aria-pressed="${owned.includes(o.id)}">${esc(o.title)}<span class="tag">${esc(o.source)} · ${esc(o.medium)}</span></button>`).join('');
   }
@@ -869,7 +882,7 @@
     const k = pre + c.id, full = WBY[c.id], w = full ? toItem(full, k) : { key: k, title: c.title, artist: c.artist, price: Number.isFinite(c.price) ? Number(c.price).toLocaleString('ko-KR') + '만 원' : '', medium: c.medium, size: c.size || '', hm: c.hm, ai: c.ai, ar: c.ar, color: c.color, img: c.img };
     ITEMS[k] = w;
     const b = boxHtml(w, 0, 'recommend');
-    return `<div class="it">${b.html}<div class="wl show" style="padding-left:${b.inset}"><div class="bdgs"><span class="badge cur">큐레이터 선정</span>${w.ai ? '<span class="badge mk">AI MADE</span>' : ''}</div><p class="wa">${esc(w.artist)}</p><p class="wt">${esc(w.title)}</p><p class="wm">${esc(w.medium)}</p>${w.price ? `<p class="wp">${esc(w.price)}</p>` : ''}<p class="wr">${esc(c.reason)}</p></div></div>`;
+    return `<div class="it">${b.html}<div class="wl show" style="padding-left:${b.inset}"><div class="bdgs"><span class="badge cur">큐레이터 선정</span>${FEAT('madeBadge') && w.ai ? '<span class="badge mk">AI MADE</span>' : ''}${FEAT('madeBadge') && w.hm && full ? '<span class="badge mk">HUMAN MADE</span>' : ''}</div><p class="wa">${esc(w.artist)}</p><p class="wt">${esc(w.title)}</p><p class="wm">${esc(w.medium)}</p>${w.price ? `<p class="wp">${esc(w.price)}</p>` : ''}<p class="wr">${esc(c.reason)}</p></div></div>`;
   };
   async function recommend(force, trigger = 'submit') {
     $('cErr').textContent = '';
