@@ -447,6 +447,44 @@
   $('fList').addEventListener('input', (e) => { const n = e.target.closest('[data-num]'); if (!n) return; S.nums[n.dataset.num] = Number(n.value.replace(/\D/g, '')) || 0; setDirty(); });
   $('fReset').onclick = () => { S.features = clone(SAVED.features); S.nums = clone(SAVED.nums); drawFeatures(); say('저장된 설정으로 되돌렸어요'); };
 
+  /* ---------- 마우스를 올리면 크게 보기: 작품 관리 목록 · 큐레이터 선정 · 작품 고르기 창 ---------- */
+  // 0.3초 머무르면 커서 옆에 큰 이미지 + 작품명·작가·원본 크기(px). 마우스가 없는 화면에서는 동작하지 않음
+  const canHover = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  let zT = null, zEl = null;
+  const zoomWork = (el) => {
+    const tr = el.closest('tr[data-id]'); if (tr) return BY[tr.dataset.id];
+    const pi = el.closest('[data-pid]'); if (pi) return BY[pi.dataset.pid];
+    const sl = el.closest('.slot'); if (!sl) return null;
+    const b = sl.querySelector('[data-rm]'); if (!b) return null;
+    const [k, i] = b.dataset.rm.split(':'); return BY[S[k][Number(i)]];
+  };
+  function placeZoom(x, y) {
+    const z = $('zoom'), w = z.offsetWidth, h = z.offsetHeight, m = 16;
+    let left = x + 24, top = y - h / 2;
+    if (left + w > innerWidth - m) left = x - w - 24;
+    top = Math.max(m, Math.min(top, innerHeight - h - m));
+    z.style.left = Math.max(m, left) + 'px'; z.style.top = top + 'px';
+  }
+  function hideZoom() { clearTimeout(zT); zEl = null; $('zoom').hidden = true; }
+  if (canHover) {
+    document.addEventListener('mouseover', (e) => {
+      const el = e.target.closest('.thumb, .slot img, .pitem img');
+      if (el === zEl) return;
+      hideZoom(); if (!el) return;
+      const w = zoomWork(el); if (!w || !w.img) return;
+      zEl = el;
+      zT = setTimeout(() => {
+        const img = $('zImg');
+        $('zT').textContent = w.title; $('zS').textContent = w.artist + ' · ' + catLabel(w) + (w.size ? ' · ' + w.size : '');
+        img.onload = () => { $('zS').textContent = w.artist + ' · ' + catLabel(w) + ' · 이미지 ' + img.naturalWidth + '×' + img.naturalHeight + 'px'; placeZoom(zx, zy); };
+        img.src = w.img; $('zoom').hidden = false; placeZoom(zx, zy);
+      }, 300);
+    });
+    let zx = 0, zy = 0;
+    document.addEventListener('mousemove', (e) => { zx = e.clientX; zy = e.clientY; if (!$('zoom').hidden) placeZoom(zx, zy); });
+    ['scroll', 'mousedown', 'keydown'].forEach((t) => document.addEventListener(t, hideZoom, true));
+  }
+
   /* ---------- 시작 ---------- */
   if (!window.firebase || !window.ATTN_FB) { showLogin('로그인 도구를 불러오지 못했어요. 새로고침해 주세요.'); return; }
   firebase.initializeApp(window.ATTN_FB);

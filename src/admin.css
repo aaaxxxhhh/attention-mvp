@@ -144,3 +144,7 @@ textarea.f{height:auto;padding:12px;line-height:1.6;resize:vertical}
 @media (max-width:760px){.main{padding:24px 16px 64px}.side{max-width:none;flex-basis:100%;border-right:0;border-bottom:1px solid #E6E6E1;padding:16px;flex-direction:row;flex-wrap:wrap;gap:4px}
 .side .logo{width:100%;margin-bottom:8px}.sfoot{width:100%;flex-direction:row;flex-wrap:wrap;gap:14px;margin-top:8px;padding-top:12px}
 .sum{grid-template-columns:repeat(2,minmax(0,1fr))}.g2,.g4{grid-template-columns:minmax(0,1fr)}.side2{position:static;max-width:none}}
+/* 마우스를 올리면 크게 보기(마우스가 있는 화면만) */
+.zoom{position:fixed;z-index:30;pointer-events:none;background:#fff;border:1px solid #D8D6D0;border-radius:8px;padding:10px;box-shadow:0 8px 28px rgba(31,29,28,.18);width:380px}
+.zoom img{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;background:#F2EEE6;border-radius:4px}
+.zoom .zt{margin:8px 0 0;font-size:14px;font-weight:600}.zoom .zs{margin:2px 0 0;font-size:12px;color:#66665F}
