@@ -14,12 +14,18 @@
   /* ---------- 측정: dataLayer 이벤트 (AI 지표 정의서·이벤트 추적 계획서 v1) ---------- */
   // 이름·이메일·답변 원문·소개글 원문은 보내지 않음. 이벤트 이름은 영어 소문자+밑줄, 값은 매개변수로만 보냄
   // 매개변수는 매번 전부 다시 넣어(빈 값은 undefined) 이전 이벤트 값이 남지 않게 함
-  const PARAMS = ['feature', 'user_type', 'input_count', 'result_source', 'latency_ms', 'item_count', 'text_type', 'use_type', 'was_edited', 'item_id', 'ui_from', 'error_type', 'preset', 'duration_sec', 'display_mode', 'orientation', 'ecommerce'];
+  // screen: 지금 화면 이름(GA4 주소에는 #/taste 같은 화면 부분이 남지 않아 매개변수로 보냄, 2026-12-29)
+  const PARAMS = ['feature', 'user_type', 'input_count', 'result_source', 'latency_ms', 'item_count', 'text_type', 'use_type', 'was_edited', 'item_id', 'ui_from', 'error_type', 'preset', 'duration_sec', 'display_mode', 'orientation', 'marketing_opt_in', 'screen', 'ecommerce'];
   const ss = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch { /* 저장 불가 환경 */ } } };
   if (/[?&]test=1(&|$)/.test(location.search)) ss.set('attn.test', '1'); // 내부 점검: 주소 뒤에 ?test=1을 붙이면 이 창에서는 테스트로 기록
+  let curView = 'home';
+  // item_id는 화면 안 저장 키(c0·a0·rm…) 대신 작품 번호(m…)로 보냄 → 목록 순서가 바뀌어도 같은 작품으로 집계
+  const workId = (k) => { try { return (ITEMS[k] && ITEMS[k].id) || k; } catch { return k; } };
   function track(event, params = {}) {
     const row = { event };
     PARAMS.forEach((k) => { row[k] = params[k]; });
+    if (row.item_id) row.item_id = workId(row.item_id);
+    if (!row.screen) row.screen = curView;
     row.is_test = !!params.is_test || ss.get('attn.test') === '1';
     (window.dataLayer = window.dataLayer || []).push(row);
   }
@@ -53,6 +59,8 @@
     if (view === 'custom' && !openCustom()) { location.replace('#/attention'); return; }
     if (view === 'attention') renderAttn();
     if ((view === 'login' || view === 'signup') && auth.on) { location.replace('#/my'); return; }
+    // GA4 화면 기록: 화면이 바뀔 때마다 1회(첫 화면 포함). 담기를 누르다 로그인 화면으로 온 경우 ui_from=save
+    if (view !== curView || !route.sent) { curView = view; route.sent = true; track('view_screen', { screen: view, ui_from: view === 'login' && pendingKey ? 'save' : undefined }); }
     if (view === 'artist') trackView('draft');
     if (view === 'taste') trackView('recommend');
     document.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== view; });
@@ -125,7 +133,7 @@
   function trackSave(k) {
     const w = ITEMS[k] || {}, source = k[0] === 'r' ? 'recommend' : 'home', value = won(w.price);
     (window.dataLayer = window.dataLayer || []).push({ ecommerce: null });
-    track('add_to_wishlist', { item_id: k, ui_from: source, ecommerce: { currency: 'KRW', value, items: [{ item_id: k, item_name: w.title || k, item_brand: w.artist, item_list_id: source, price: value, quantity: 1 }] } });
+    track('add_to_wishlist', { item_id: k, ui_from: source, ecommerce: { currency: 'KRW', value, items: [{ item_id: workId(k), item_name: w.title || k, item_brand: w.artist, item_list_id: source, price: value, quantity: 1 }] } });
   }
   function goLogin() { loginBack = location.hash || '#/'; loginY = window.scrollY; location.hash = '#/login'; }
   document.addEventListener('click', (e) => {
