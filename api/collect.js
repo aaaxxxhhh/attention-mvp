@@ -1,6 +1,7 @@
-// 이용 기록 저장(서비스 개선 분석용) — 화면에서 모은 이벤트 묶음을 받아 Firestore events_raw에 1문서로 저장
+// 이용 기록 저장(서비스 개선 분석용) — 화면에서 모은 이벤트 묶음을 받아 Firestore events에 이벤트 1건 = 문서 1개로 저장
+// 문서 ID = 한국 시간(YYYYMMDD-HHmmss-밀리초)_방문 번호 앞 6자_순번 → 콘솔에서 시간순으로 보임
 // 개인정보 미저장: IP 주소·이름·이메일을 저장하지 않음. 정해진 칸만 받고 길이를 자름(처리방침 1·4·5항, 2026-12-29)
-import { ready, add } from '../lib/firestore-admin.js';
+import { ready, addMany } from '../lib/firestore-admin.js';
 
 const EVENT = /^[a-z][a-z_]{1,39}$/;
 // 이벤트 1건에 받을 칸(사이트 track() 매개변수 + 방문 정보). 그 밖의 칸은 버림
@@ -24,16 +25,19 @@ export default async function handler(req, res) {
   const now = Date.now(), key = session.vid, h = (hits.get(key) || []).filter((t) => now - t < 60000);
   if (h.length >= 30) return res.status(429).end();
   h.push(now); hits.set(key, h); if (hits.size > 5000) hits.clear();
-  const rows = [];
-  for (const e of evs) {
-    if (!e || !EVENT.test(String(e.event || ''))) continue;
-    const t = Number(e.t); const row = { event: e.event, t: Number.isFinite(t) && Math.abs(now - t) < 86400000 ? t : now };
-    FIELDS.forEach((k) => { const v = clean(e[k]); if (v !== undefined) row[k] = v; });
-    rows.push(row);
-  }
-  if (!rows.length) return res.status(400).end();
+  const kst = (t) => new Date(t + 9 * 3600000).toISOString();
+  const docs = [];
+  evs.forEach((e, i) => {
+    if (!e || !EVENT.test(String(e.event || ''))) return;
+    const t0 = Number(e.t), t = Number.isFinite(t0) && Math.abs(now - t0) < 86400000 ? t0 : now, k = kst(t);
+    const data = { event: e.event, date: k.slice(0, 10), time_kst: k.slice(0, 19).replace('T', ' '), t };
+    FIELDS.forEach((f) => { const v = clean(e[f]); if (v !== undefined) data[f] = v; });
+    Object.assign(data, session, { received_at: new Date(now) });
+    docs.push({ id: `${k.slice(0, 10).replace(/-/g, '')}-${k.slice(11, 19).replace(/:/g, '')}-${k.slice(20, 23)}_${String(session.sid).slice(0, 6)}_${i}`, data });
+  });
+  if (!docs.length) return res.status(400).end();
   try {
-    await add('events_raw', { received_at: new Date(now), date: new Date(now + 9 * 3600000).toISOString().slice(0, 10), session, n: rows.length, rows });
+    await addMany('events', docs);
     return res.status(204).end();
   } catch (err) {
     console.warn('[collect]', err.message);

@@ -30,7 +30,7 @@
     (window.dataLayer = window.dataLayer || []).push(row);
     collect(row);
   }
-  /* ---------- 이용 기록 저장(서비스 개선 분석용, /api/collect → Firestore events_raw) ----------
+  /* ---------- 이용 기록 저장(서비스 개선 분석용, /api/collect → Firestore events, 이벤트 1건 = 문서 1개) ----------
      GA4와 같은 이벤트를 묶어서 보냄. 실제 주소에서만, '사이트 개선' 동의를 끄면 보내지 않음. IP·이름·이메일은 보내지 않음 */
   const COLLECT_HOST = 'attention-mvp-seven.vercel.app';
   const cq = []; let cOff = location.hostname !== COLLECT_HOST, cT = 0;

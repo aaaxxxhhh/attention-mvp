@@ -25,7 +25,7 @@ Claude Code가 이 저장소에서 작업할 때 따르는 규칙. 작성 aaa.at
 
 11. 테스트 작품(2026-12-28): The Met 공개 소장품(CC0) 91점. 원본 목록 `scripts/met-works.tsv`(재료·주제·톤·장소는 큐레이터 판단값, 실제 판매가가 없어 가격은 비움 → 예산 선택·가격 정렬 자동 숨김) → `node scripts/gen-works.mjs`로 `lib/works.js`·`src/works.js` 생성. 이미지는 images.metmuseum.org 주소를 그대로 씀. 한 점 보기에 "이미지·작품 정보: The Met 공개 소장품(CC0) · 취향 진단을 위한 작품" 표시 유지(2026-12-28 확정). 실제 작가 작품으로 바꿀 때 이 목록을 교체.
 
-12. 이용 기록 저장(2026-12-29): `track()`이 GA4와 같은 이벤트를 묶어 `/api/collect`로 보냄 → 서버가 Firestore `events_raw`에 1묶음 1문서로 저장(서비스 계정 키 환경 변수 `FIREBASE_SA`, 키가 없으면 503으로 건너뜀). 실제 주소에서만, '사이트 개선' 동의를 끄면 보내지 않음. IP·이름·이메일 미저장, 방문자 번호는 임의 값(localStorage `attn.vid`). 분석용 CSV는 `node scripts/export-events.mjs 시작일 종료일`(합성 데이터 v2의 events_flat과 같은 열), 14개월 지난 기록은 `node scripts/export-events.mjs --prune`으로 삭제. 클라이언트는 `events_raw`를 읽거나 쓸 수 없음(firestore.rules에 허용 규칙 없음).
+12. 이용 기록 저장(2026-12-29): `track()`이 GA4와 같은 이벤트를 묶어 `/api/collect`로 보냄 → 서버가 Firestore `events`에 이벤트 1건 = 문서 1개로 저장(문서 ID는 한국 시간순, 방문 정보·한국 시간 칸 포함)(서비스 계정 키 환경 변수 `FIREBASE_SA`, 키가 없으면 503으로 건너뜀). 실제 주소에서만, '사이트 개선' 동의를 끄면 보내지 않음. IP·이름·이메일 미저장, 방문자 번호는 임의 값(localStorage `attn.vid`). 분석용 CSV는 `node scripts/export-events.mjs 시작일 종료일`(합성 데이터 v2의 events_flat과 같은 열), 14개월 지난 기록은 `node scripts/export-events.mjs --prune`으로 삭제. 클라이언트는 `events`를 읽거나 쓸 수 없음(firestore.rules에 허용 규칙 없음).
 
 ## 디자인 토큰 v0.6 (2026-12-22 브랜드 시안 v4 확정)
 - 배경 #F9F9F6 · 글자 #1F1D1C · 보조 #66665F · 선 #E6E6E1 / #D8D6D0 · 모래색 띠 #F2EEE6
