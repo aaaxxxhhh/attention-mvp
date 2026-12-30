@@ -31,6 +31,7 @@
     errText,
     onAuth(cb) { if (ready) auth.onAuthStateChanged(cb); },
     email() { const u = me(); return u ? u.email : null; },
+    async token() { const u = me(); return u ? u.getIdToken() : null; }, // 서버 확인용(작품 이미지 저장)
     async signUp(email, pw, profile) {
       const c = await auth.createUserWithEmailAndPassword(email, pw);
       await db.doc('users/' + c.user.uid).set({ email, ...profile, saved: [], presets: {}, inq: [], createdAt: ts(), updatedAt: ts() }, { merge: true });

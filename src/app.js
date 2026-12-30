@@ -620,7 +620,7 @@
   /* ---------- 작가: 소개글 (한 번에 하나씩 + AI 꼬리 질문, 질문 흐름 설계 v1) ---------- */
   // 주제 6개의 첫 질문은 고정, 그 뒤는 작가의 답에서 표현 하나를 집어 AI가 꼬리 질문을 만듦(한 주제 최대 2번)
   // AI가 실패하거나 늦으면(9초) 미리 정해 둔 꼬리 질문(f)으로 이어감. 답변은 늘 화면에 보관(정책서 P-18)
-  const QS = [
+  const BASE_QS = [
     { t: '시작한 장면', q: '이 작품을 시작하게 된 장면이 있다면, 그때 무엇이 보였나요?', f: '그 장면에서 가장 먼저 눈에 들어온 색은 무엇이었나요?' },
     { t: '재료와 기법', q: '이 재료와 기법을 고른 이유가 있나요?', f: '다른 재료로 했다면 무엇이 달라졌을까요?' },
     { t: '오래 붙잡은 부분', q: '작업하면서 가장 오래 붙잡고 있던 부분은 어디인가요?', f: '그 부분이 어떻게 바뀌었을 때 손을 멈췄나요?' },
@@ -633,6 +633,8 @@
     notes: '오래된 골목을 걸으며 남은 온기를 그리는 연작을 하고 있어요. 2025년 서울에서 첫 개인전을 열었어요.',
     a: ['퇴근길에 본 골목이요. 해가 지는데 벽 한쪽만 주황빛으로 물들어 있었어요.', '유화는 천천히 마르니까 색을 오래 섞고 겹칠 수 있어서 골라요. 따뜻한 주황과 회색을 여러 번 겹쳤어요.', '벽에 비친 빛의 경계요. 너무 선명하면 차갑고 흐리면 온기가 사라져서 열 번 넘게 고쳤어요.', '저녁에 조명을 낮춘 거실이요. 하루를 마치고 앉는 소파 맞은편 벽이면 좋겠어요.', '오늘도 수고했다는 위로 같은 마음이요. 지나온 하루가 따뜻하게 남아 있다는 느낌을 받았으면 해요.', '해 질 녘 골목 담벼락에 남은 하루의 온기를 그린 그림이에요.']
   };
+  // 작품 이미지를 올리면 AI가 그림을 보고 같은 6개 주제의 질문을 다시 씀(2026-12-30). 실패·이미지 없음이면 기본 질문
+  let QS = BASE_QS, qSource = 'base', artImg = { data: '', url: '' };
   const MAX_FOLLOW = 2, FOLLOW_WAIT = 9000; // 한 주제 꼬리 질문 수·AI 대기 한계(목표 가설, 검증 전)
   // 주제별 기록: a = 첫 답, turns = 꼬리 질문과 답
   let iv = { t: 0, depth: 0, cur: '', exMode: false, quotes: [], items: QS.map(() => ({ a: '', turns: [] })), done: false };
@@ -698,11 +700,57 @@
     iThread();
     if (iv.depth >= MAX_FOLLOW || !FEAT('followup')) nextTheme(); else followUp(); // 꼬리 질문을 끄면 기본 질문만
   }
-  function startInterview() {
+  // 작품 이미지: 긴 변 1280px JPEG로 줄여서 보냄(업로드 크기·AI 처리 시간 줄이기)
+  function shrink(file) {
+    return new Promise((ok, no) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, 1280 / Math.max(im.naturalWidth, im.naturalHeight));
+        const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.85));
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); no(new Error('img')); };
+      im.src = url;
+    });
+  }
+  $('wImgReq').hidden = !FEAT('artImgSkip');
+  $('wDrop').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('wImg').click(); } });
+  $('wImg').onchange = async () => {
+    const f = $('wImg').files[0]; if (!f) return;
+    $('aErr').textContent = '';
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { $('aErr').textContent = 'JPG·PNG·WEBP 이미지만 올릴 수 있어요.'; return; }
+    try {
+      artImg = { data: await shrink(f), url: '' }; qSource = 'base'; QS = BASE_QS;
+      $('wPrev').src = artImg.data; $('wPrev').hidden = false; $('wDropTx').hidden = true; $('wDrop').classList.add('has');
+      $('wImgHint').textContent = '이미지를 바꾸려면 사진을 다시 눌러 주세요.';
+    } catch { $('aErr').textContent = '이미지를 읽지 못했어요. 다른 사진으로 해 주세요.'; }
+  };
+  // 그림을 보고 질문 만들기 + 이미지 저장(로그인한 경우). 최대 16초 기다리고 안 되면 기본 질문
+  async function imageQuestions() {
+    const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 16000);
+    const started = Date.now();
+    try {
+      const tk = CL && CL.token ? await CL.token().catch(() => null) : null;
+      const res = await fetch('/api/artwork', { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', ...(tk ? { authorization: 'Bearer ' + tk } : {}) },
+        body: JSON.stringify({ image: artImg.data, work: { title: $('wTitle').value, medium: $('wMedium').value, size: $('wSize').value, year: $('wYear').value } }) });
+      const r = await res.json().catch(() => ({}));
+      if (r.img) artImg.url = r.img;
+      if (res.ok && r.source === 'image' && Array.isArray(r.questions) && r.questions.length === BASE_QS.length) { QS = r.questions; qSource = 'image'; }
+    } catch { /* 기본 질문으로 진행 */ } finally { clearTimeout(timer); }
+    track('ai_feature_view', { feature: 'draft_image_q', user_type: 'artist', result_source: qSource === 'image' ? 'ai' : 'fallback', latency_ms: Date.now() - started, is_test: simOn('aSim') });
+  }
+  async function startInterview() {
     $('aErr').textContent = '';
     if (!$('wTitle').value.trim()) { $('aErr').textContent = '작품명을 입력해 주세요.'; $('wTitle').focus(); return; }
+    if (!artImg.data && !iv.exMode && !FEAT('artImgSkip') && !iv.done) { $('aErr').textContent = '작품 이미지를 올려 주세요. 그림을 보고 질문을 드려요.'; $('wDrop').scrollIntoView({ block: 'center' }); return; }
+    if (iv.done) { $('aStart').hidden = true; $('aWrap').hidden = true; $('aChat').hidden = false; iv.done = false; iv.t = QS.length - 1; iv.depth = 1; ask('빠뜨린 이야기가 있다면 더 들려주세요.', '더 들려주고 싶은 이야기'); return; }
+    if (artImg.data && !iv.exMode && qSource !== 'image') {
+      $('iStart').disabled = true; const label = $('iStart').textContent; $('iStart').textContent = '그림을 살펴보고 질문을 준비하고 있어요…';
+      await imageQuestions();
+      $('iStart').disabled = false; $('iStart').textContent = label;
+    }
+    if (iv.exMode) { QS = BASE_QS; qSource = 'base'; }
     $('aStart').hidden = true; $('aWrap').hidden = true; $('aChat').hidden = false;
-    if (iv.done) { iv.done = false; iv.t = QS.length - 1; iv.depth = 1; ask('빠뜨린 이야기가 있다면 더 들려주세요.', '더 들려주고 싶은 이야기'); return; }
     iv.t = 0; askBase();
   }
   function finishInterview() {
@@ -747,7 +795,7 @@
   const aShow = (id) => { ['aWrite', 'aLoad', 'aResult', 'aFail'].forEach((x) => { $(x).hidden = x !== id; }); showDisc(id === 'aResult' ? 'artist' : null); window.scrollTo(0, 0); };
   let draft = null, kind = 'short', editing = false, aCtrl = null;
   const payload = () => ({
-    work: { title: $('wTitle').value, medium: $('wMedium').value, size: $('wSize').value, year: $('wYear').value },
+    work: { title: $('wTitle').value, medium: $('wMedium').value, size: $('wSize').value, year: $('wYear').value, img: artImg.url, qSource },
     notes: $('wNotes').value,
     answers: QS.map((x, i) => ({ q: x.q, a: iv.items[i].a, followQ: iv.items[i].turns.map((tt) => tt.q).join(' / '), followA: iv.items[i].turns.map((tt) => tt.a).join(' / ') }))
   });

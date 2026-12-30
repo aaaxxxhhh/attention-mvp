@@ -2,22 +2,12 @@
 // 확인: 화면이 보낸 Firebase 로그인 토큰을 Google 로그인 서버(accounts:lookup)로 확인 → 이메일이 환경 변수 ADMIN_EMAILS(쉼표로 여러 개)에 있어야 통과
 // 저장: Firestore admin/settings(설정), works_admin/{id}(작품 수정분·새 작품) / 이미지: Vercel Blob(환경 변수 BLOB_READ_WRITE_TOKEN)
 import { put } from '@vercel/blob';
+import { whoIs } from '../lib/auth.js';
 import { ready, setDoc, getDoc } from '../lib/firestore-admin.js';
 import { loadSite, clearCache, FEATURES, SOON, DEFAULTS, CATS, SUBJECTS, TONES, PLACES, BASE } from '../lib/site.js';
 
-const API_KEY = process.env.FIREBASE_WEB_API_KEY || 'AIzaSyCodtelMBohZO8VRabyv1XkxcZKR5cyqTo'; // Firebase 웹 설정값(공개값, src/firebase-config.js와 같음)
 const ADMINS = String(process.env.ADMIN_EMAILS || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
 const tries = new Map();
-
-async function whoIs(req) {
-  const h = String(req.headers.authorization || '');
-  const idToken = h.startsWith('Bearer ') ? h.slice(7) : '';
-  if (!idToken || idToken.length > 4000) return null;
-  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }) });
-  if (!r.ok) return null;
-  const u = ((await r.json()).users || [])[0];
-  return u && u.email ? String(u.email).toLowerCase() : null;
-}
 
 const str = (v, n = 200) => (v == null ? '' : String(v).trim().slice(0, n));
 const pick = (v, list, def) => (list.includes(v) ? v : def);
@@ -59,7 +49,8 @@ export default async function handler(req, res) {
   if (t.length > 120) return res.status(429).json({ error: '잠시 후 다시 해 주세요' });
   t.push(now); tries.set(ip, t); if (tries.size > 2000) tries.clear();
   if (!ADMINS.length) return res.status(503).json({ error: 'no_admin', message: '관리자 이메일(ADMIN_EMAILS)이 아직 설정되지 않았어요' });
-  const email = await whoIs(req).catch(() => null);
+  const who = await whoIs(req);
+  const email = who && who.email;
   if (!email) return res.status(401).json({ error: 'login', message: '다시 로그인해 주세요' });
   if (!ADMINS.includes(email)) return res.status(403).json({ error: 'not_admin', message: '관리자로 등록된 계정이 아니에요' });
   if (!ready()) return res.status(503).json({ error: 'no_store', message: '저장소(FIREBASE_SA)가 연결되지 않았어요' });

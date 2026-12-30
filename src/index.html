@@ -99,6 +99,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <label class="f">크기<input class="in" id="wSize" placeholder="예) 72.7×60.6cm"></label>
 <label class="f">제작 연도<input class="in" id="wYear" inputmode="numeric" placeholder="예) 2026"></label>
 </div>
+<div class="f wimg"><span>작품 이미지<em id="wImgReq"> (테스트 기간에는 없어도 넘어갈 수 있어요)</em></span>
+<label class="wdrop" id="wDrop" tabindex="0" role="button" aria-label="작품 이미지 고르기"><input type="file" id="wImg" accept="image/jpeg,image/png,image/webp" hidden><img id="wPrev" alt="" hidden><span id="wDropTx">눌러서 작품 사진 고르기 · JPG·PNG·WEBP</span></label>
+<p class="hint" id="wImgHint">이미지를 올리면 그림을 보고 이 작품에만 맞는 질문을 드려요.</p></div>
 <label class="f">예전에 써 둔 글이 있다면 붙여 넣어 주세요 (선택)<textarea class="in" id="wNotes" rows="3" placeholder="작가노트, SNS 글, 전시 서문 등"></textarea></label>
 <div class="row"><button class="pill pill-on" id="iStart">이야기 시작하기</button><button class="txt" id="aEx">예시로 둘러보기</button></div>
 </div>
