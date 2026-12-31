@@ -13,21 +13,34 @@ const RANGE = { brief: [200, 400], full: [400, 800] };
 // 목표 가설, 검증 전: 문장 글자 묶음 중 근거 답변에 있는 비율이 이보다 낮으면 근거 없는 문장으로 봄
 const SUPPORT_MIN = 0.3;
 
-const systemFor = ([lo, hi], facts) => `너는 미술 작품 소개글 편집자다. 작가가 질문에 답한 내용만 엮어 한국어 소개글 초안을 만든다.
-규칙:
-1. 작가 답변의 핵심 단어를 바꾸지 않고 그대로 쓴다.
-2. 작가가 말하지 않은 사실(수상·전시 이력, 작품의 의미 해석)을 만들지 않는다.
-3. 답변에 없는 행동·작업 과정·감정·감상은 쓰지 않는다. 내용이 부족하면 억지로 늘리지 말고 짧게 끝낸다.
-4. 과장 형용사와 평가어(걸작, 압도적인 등)를 쓰지 않는다.
-5. 가격·정산 금액을 넣지 않는다.
-6. 다른 작가·작품 이름을 넣지 않는다.
+// v0.3 (2026-12-31 사용자 테스트 반영): 답을 질문 순서대로 나열하지 않고, 답을 재료로 작가의 글을 재구성·재편집
+const systemFor = ([lo, hi], facts) => `너는 미술 작품 소개글 편집자다. 작가가 질문에 답한 내용을 재료로 삼아, 작가가 처음부터 직접 쓴 것처럼 읽히는 한 편의 한국어 소개글로 재구성·재편집한다.
+글의 짜임(답이 없는 문단은 건너뛴다):
+- 1문단 · 이 작품: 무엇을 담은 작품인지, 작업을 시작하게 된 장면이나 계기
+- 2문단 · 만든 과정: 재료와 기법을 고른 이유, 오래 붙잡고 다듬은 부분
+- 3문단 · 보는 사람에게: 어울리는 공간, 보는 사람에게 전하고 싶은 마음
+편집 원칙:
+1. 답변을 질문 순서대로 옮기거나 문장을 나열하지 않는다. 같은 문단의 문장은 앞 문장을 받아 이어지게 쓴다(그때, 그래서, 그 장면을, 이 작품에서는 같은 연결).
+2. 각 문단은 2~4문장으로, 문단마다 하나의 이야기를 끝맺는다. 같은 내용을 두 번 쓰지 않는다.
+3. 작가가 쓴 핵심 표현(장면·사물·색·재료·감정을 가리키는 말)은 살리되, 문장은 읽기 좋게 다시 쓴다.
+4. 질문 문장을 되풀이하거나 '질문에 답하자면', '첫 번째로' 같은 표현을 쓰지 않는다.
+5. 작가가 말하지 않은 사실(수상·전시 이력, 작품의 의미 해석, 작업 과정, 감정)을 만들지 않는다. 내용이 부족하면 억지로 늘리지 말고 짧게 끝낸다.
+6. 과장 형용사와 평가어(걸작, 압도적인 등), 가격·정산 금액, 다른 작가·작품 이름을 쓰지 않는다.
 7. 작가 1인칭, 부드러운 해요체로 쓴다.
 8. 작가의 기존 글에 있는 이력(연도·전시명·수상)은 바꾸지 말고 그대로 한 번 넣는다.${facts.length ? `\n   이번에 꼭 넣을 이력: ${facts.join(' / ')}` : ''}
 출력:
-- short: 한 문장, 공백 포함 40자 이내
-- sentences: 긴 소개글을 문장 단위로. p는 문단 번호(1부터, 2~5문단), s는 문장, src는 그 문장의 근거 번호 목록(0=작품 정보, 1~6=질문 번호, 7=작가의 기존 글). 근거가 없는 문장은 쓰지 않는다. 전체 공백 포함 ${lo}~${hi}자
-- used_words: 초안에 그대로 쓴 작가 답변 속 표현 3~10개
+- short: 피드 카드용 한 문장. 이 작품의 핵심을 담은 완결된 문장, 공백 포함 40자 이내
+- sentences: 긴 소개글을 문장 단위로. p는 문단 번호(위 짜임의 1~3, 답이 많으면 4까지), s는 문장, src는 그 문장의 근거 번호 목록(0=작품 정보, 1~6=질문 번호, 7=작가의 기존 글). 연결 문장도 앞뒤 문장의 근거 번호를 적는다. 근거가 없는 문장은 쓰지 않는다. 전체 공백 포함 ${lo}~${hi}자
+- used_words: 초안에 살린 작가 답변 속 표현 3~10개
 - points: 이 작품의 핵심 3줄. 각 줄 25자 이내, 작가 답변에 있는 말로만(예: 주제, 재료·기법, 어울리는 공간)`;
+
+// 2단계 다듬기: 검사를 통과한 문장만으로 문단을 다시 이어 씀(새 사실 금지)
+const POLISH_SYSTEM = `너는 미술 작품 소개글 편집자다. 아래 초안 문장들만 재료로, 문단마다 자연스럽게 이어지는 글로 다시 다듬는다.
+규칙: 초안에 없는 사실·장면·감정·해석을 더하지 않는다. 문장을 나열하지 말고 앞 문장을 받아 이어 쓴다. 문단 수와 순서는 그대로 둔다. 작가 1인칭 해요체. 작가가 쓴 핵심 표현은 그대로 살린다. 금지: 과장 평가어, 가격, 다른 작가 이름.
+출력: paragraphs(문단 글 목록)`;
+const POLISH_SCHEMA = { type: 'OBJECT', properties: { paragraphs: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['paragraphs'] };
+// 목표 가설, 검증 전: 다듬은 문단이 근거 글(답변 전체)과 겹치는 비율이 이보다 낮으면 다듬기 결과를 버림
+const POLISH_SUPPORT_MIN = 0.5;
 
 const SCHEMA = {
   type: 'OBJECT',
@@ -172,7 +185,8 @@ export default async function handler(req, res) {
     if (hasAny(s, bad)) return false;
     const ids = (Array.isArray(x.src) ? x.src : []).map(Number).filter((n) => n in srcById && String(srcById[n]).trim());
     if (mustFacts.some((f) => factIncluded(f, s)) && hasAny(s, factWordsAllowed)) return true;
-    const score = ids.length ? support(s, ids.map((n) => checkById[n]).join(' ')) : 0;
+    const allAns = Object.values(checkById).join(' ');
+    const score = Math.max(ids.length ? support(s, ids.map((n) => checkById[n]).join(' ')) : 0, ids.length ? support(s, allAns) * 0.9 : 0);
     if (score < SUPPORT_MIN) { unsupported.push(s); return false; }
     return true;
   });
@@ -183,6 +197,23 @@ export default async function handler(req, res) {
   if (appended.length) long = (long ? long + ' ' : '') + appended.map((f) => /[.!?]$/.test(f) ? f : f + '.').join(' ');
   if (!long.trim()) {
     return res.status(200).json({ fallback: true, short: '', long: answerPile(), used_words: [], meta: { model: r.model || MODEL, ms: Date.now() - started, log: r.log, brief, unsupported } });
+  }
+
+  // 2단계 다듬기(재편집): 통과한 문장만으로 문단을 이어 씀. 새 사실·금지 표현·근거 부족이면 1단계 결과 유지
+  let polished = '';
+  if (!appended.length) {
+    const paras = long.split(/\n\n+/);
+    const pr = await generate({ system: POLISH_SYSTEM, prompt: `초안(문단 ${paras.length}개):\n${paras.map((x, i) => `[${i + 1}] ${x}`).join('\n')}`, schema: POLISH_SCHEMA, temperature: 0.3 },
+      (o) => (!o || !Array.isArray(o.paragraphs) || o.paragraphs.length !== paras.length ? '문단 수 다름' : null));
+    if (pr.ok) {
+      const next = pr.out.paragraphs.map((x) => String(x).trim()).join('\n\n');
+      const n = len(next), allSrc0 = Object.values(checkById).join(' ');
+      const okLen = n >= Math.min(len(long), minLen) * 0.8 && n <= maxLen;
+      const okSrc = pr.out.paragraphs.every((x) => support(x, allSrc0 + ' ' + long) >= POLISH_SUPPORT_MIN);
+      const okWords = !hasAny(next, [...BANNED, ...FACT_WORDS.filter((w) => !source.includes(w))]);
+      if (okLen && okSrc && okWords) { long = next; polished = 'ok'; } else polished = `버림(${[okLen ? '' : '길이', okSrc ? '' : '근거', okWords ? '' : '금지 표현'].filter(Boolean).join('·')})`;
+      r.log = [...r.log, ...pr.log.map((l) => ({ ...l, result: `다듬기 ${l.result}` }))];
+    } else polished = '실패';
   }
 
   let short = r.out.short.trim();
@@ -205,7 +236,7 @@ export default async function handler(req, res) {
     brief,
     meta: {
       model: r.model || MODEL, ms: Date.now() - started, log: r.log, regenerated,
-      removed: bad, unsupported, facts: mustFacts, appended, brief, amount,
+      removed: bad, unsupported, facts: mustFacts, appended, brief, amount, polished, version: 'v0.3',
       target: `${lo}~${hi}자`, shortLen: len(out.short), longLen: len(out.long)
     }
   });

@@ -161,10 +161,12 @@
     const on = isOn(key);
     return `<button type="button" class="ear" data-ear="${esc(key)}" data-name="${esc(name)}" aria-pressed="${on}" aria-label="${esc(name)} ${on ? '마이 어텐션에서 빼기' : '마이 어텐션에 담기'}"><span class="cut"></span><span class="fw"><span class="flap"></span></span></button>`;
   }
+  const EAR_OFF = '+ 마이 어텐션에 담기', EAR_ON = '✓ 마이 어텐션에 담김';
   function syncEars(only) {
     document.querySelectorAll(only ? `[data-ear="${CSS.escape(only)}"]` : '[data-ear]').forEach((x) => {
       const on = isOn(x.dataset.ear);
       x.setAttribute('aria-pressed', String(on)); x.setAttribute('aria-label', `${x.dataset.name} ${on ? '마이 어텐션에서 빼기' : '마이 어텐션에 담기'}`);
+      if (x.classList.contains('pill-ear')) x.textContent = on ? EAR_ON : EAR_OFF;
     });
   }
   function syncNav() {
@@ -201,7 +203,7 @@
       toast('마이 어텐션에서 뺐어요', 2400);
     }
     if (!$('v-attention').hidden) renderAttn();
-    if (oneK) drawOne();
+    if (oneK) drawOneInfo(); // 작품 그림은 다시 그리지 않음(담기·빼기 때 화면이 움직이지 않게)
   });
   // 담기 안내: 처음 3번은 설명 한 줄을 함께, 4번째부터는 '마이 어텐션 +1'만 보여 줌(이 기기 기준)
   const local = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
@@ -473,7 +475,7 @@
   // 테스트 작품: src/works.js(자동 생성). v… = 가상 작가 테스트 작품(AI 이미지, 판매하지 않음, 2026-12-29), m… = The Met 공개 소장품(CC0, 가격 없음)
   const WORKS = window.ATTN_WORKS || [];
   const WBY = Object.fromEntries(WORKS.map((w) => [w.id, w]));
-  const toItem = (w, key) => ({ key, id: w.id, title: w.title, artist: w.artist, price: Number.isFinite(w.price) ? Number(w.price).toLocaleString('ko-KR') + '만 원' : '', medium: w.mat, size: w.size, year: w.year, ar: w.ar, color: w.color, hm: w.badge ? w.badge === 'human' : !w.ai, ai: w.badge ? w.badge === 'ai' : !!w.ai, note: w.note || '', sold: w.status === 'sold', img: w.img, src: w.src });
+  const toItem = (w, key) => ({ key, id: w.id, title: w.title, artist: w.artist, price: Number.isFinite(w.price) ? Number(w.price).toLocaleString('ko-KR') + '만 원' : '', medium: w.mat, size: w.size, year: w.year, ar: w.ar, color: w.color, hm: w.badge ? w.badge === 'human' : !w.ai, ai: w.badge ? w.badge === 'ai' : !!w.ai, note: w.note || '', sold: w.status === 'sold', img: w.img, src: w.src, cat: w.medium, bio: w.bio || '' });
   // 이번 주 큐레이터 선정 8점(c0은 컬렉터 배너, c2는 작가 배너 작품)
   const CUR_IDS = Array.isArray(SET.curated) ? SET.curated : ['m436528', 'm437680', 'm56915', 'm910524', 'm11120', 'm438551', 'm40445', 'm261941'];
   const QUIZ_IDS = Array.isArray(SET.quiz) ? SET.quiz : ['m436535', 'm39799', 'm42301', 'm11121', 'm437881', 'm283626', 'm50486', 'm438417', 'm436964'];
@@ -562,27 +564,50 @@
   // 한 점 보기: 벽에 건 것처럼 크게 + 작품 정보 전체. 담은 작품은 바로 마이 어텐션 ON·액자 커스텀
   let oneK = null, oneSrc = 'home';
   function drawOne() {
-    const w = { k: oneK, ...ITEMS[oneK] }, c = cfgOf(oneK), on = isOn(oneK), cur = oneK[0] === 'c';
+    const w = { k: oneK, ...ITEMS[oneK] }, c = cfgOf(oneK);
     $('oneStage').style.background = wallOf(c);
     $('oneStage').innerHTML = scene(w, c, innerWidth <= 900 ? 'min(38vh, 400px)' : 'min(58vh, 540px)', innerWidth <= 900 ? 'min(76vw, 460px)' : 'min(46vw, 520px)', 1);
     const surf = $('oneStage').querySelector('.surface');
     if (surf) { surf.classList.add('oneart'); surf.insertAdjacentHTML('beforeend', earHtml(oneK, w.title)); }
+    drawOneInfo();
+  }
+  // 오른쪽 정보: 위쪽 버튼(담기 → ON·액자 → 구매 문의)은 늘 같은 자리. 아래로 내리면 작품 정보 · 구매 방법 · 작가 정보
+  function drawOneInfo() {
+    const w = { k: oneK, ...ITEMS[oneK] }, on = isOn(oneK), cur = oneK[0] === 'c', met = !!w.src;
     const done = auth.on && inqList().includes(oneK);
+    const seen = new Set([w.id]);
+    const same = Object.values(ITEMS).filter((x) => x.artist === w.artist && !seen.has(x.id) && seen.add(x.id));
+    const years = [w, ...same].map((x) => parseInt(String(x.year).replace(/[^0-9]/g, '').slice(0, 4), 10)).filter((n) => n > 1000);
+    const cats = [...new Set([w, ...same].map((x) => x.cat).filter(Boolean))];
+    const row = (k, v) => (v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '');
+    const yr = years.length ? (Math.min(...years) === Math.max(...years) ? String(years[0]) : `${Math.min(...years)}–${Math.max(...years)}`) : '';
+    const priceTxt = w.sold ? '판매 완료' : met ? '판매하지 않는 작품' : w.price || '가격 문의';
     $('oneInfo').innerHTML = `<div class="bdgs">${cur ? '<span class="badge cur">큐레이터 선정</span>' : ''}${FEAT('madeBadge') && w.hm ? '<span class="badge mk">HUMAN MADE</span>' : ''}${FEAT('madeBadge') && w.ai ? '<span class="badge mk">AI MADE</span>' : ''}</div>`
       + `<p class="wa">${esc(w.artist)}</p><h2 class="wt" id="oneTitle">${esc(w.title)}</h2>`
       + `<p class="wm">${esc(w.medium)}${w.size ? ' · ' + esc(w.size) : ''}${w.year ? ' · ' + esc(w.year) : ''}</p>${w.sold ? '<p class="wp">판매 완료</p>' : w.price ? `<p class="wp">${esc(w.price)}</p>` : ''}`
       + '<div class="oacts">'
-      + (on ? `<div class="orow"><button type="button" class="pill" data-on="${esc(oneK)}">마이 어텐션 ON</button><a class="pill" href="#/custom?k=${encodeURIComponent(oneK)}">액자 커스텀</a></div>` : '')
+      + (FEAT('wish') ? `<button type="button" class="pill pill-ear" data-ear="${esc(oneK)}" data-name="${esc(w.title)}" aria-pressed="${on}">${on ? EAR_ON : EAR_OFF}</button>` : '')
+      + (auth.on ? `<div class="orow"><button type="button" class="pill" data-on="${esc(oneK)}"${on ? '' : ' disabled'}>마이 어텐션 ON</button>`
+        + (on ? `<a class="pill" href="#/custom?k=${encodeURIComponent(oneK)}">액자 커스텀</a>` : '<button type="button" class="pill" disabled>액자 커스텀</button>') + '</div>' : '')
       + (auth.on ? (done ? '<button type="button" class="pill done" disabled>✓ 알림 신청 완료</button><p class="okline">문의가 열리면 이메일로 바로 알려 드릴게요</p>'
         : `<button type="button" class="pill" data-inq="${esc(oneK)}">구매 문의하기</button>`) : '')
       + '</div>'
-      + (on ? '' : '<p class="ohint">작품 오른쪽 위 귀퉁이를 누르면 마이 어텐션에 담겨요</p>')
+      + `<p class="ohint">${on ? '마이 어텐션 ON으로 내 화면에 작품을 띄우고, 액자 커스텀으로 액자를 바꿔 볼 수 있어요' : auth.on ? '담으면 마이 어텐션 ON과 액자 커스텀을 쓸 수 있어요 · 작품 오른쪽 위 귀퉁이를 눌러도 담겨요' : '작품 오른쪽 위 귀퉁이를 눌러도 담을 수 있어요'}</p>`
+      + '<section class="osec" aria-labelledby="oiWork"><h3 id="oiWork">작품 정보</h3><dl class="odl">'
+      + row('작가', w.artist) + row('작품명', w.title) + row('재료·기법', w.medium) + row('크기', w.size) + row('제작 연도', w.year) + row('가격', priceTxt)
+      + '</dl></section>'
+      + (met ? '' : '<section class="osec" aria-labelledby="oiBuy"><h3 id="oiBuy">구매 방법</h3><ol class="ohow"><li>\'구매 문의하기\'를 눌러 판매 알림을 신청해요</li><li>판매가 열리면 이메일로 알려 드려요</li><li>안내 메일에서 가격·배송 방법을 확인하고 구매해요</li></ol></section>')
+      + `<section class="osec" aria-labelledby="oiArtist"><h3 id="oiArtist">작가 정보</h3><p class="oart">${esc(w.artist)}</p>${w.bio ? `<p class="obio">${esc(w.bio)}</p>` : ''}<dl class="odl">`
+      + row('주요 재료', cats.join(' · ')) + row('제작 연도', yr) + row('attention 작품', `${same.length + 1}점`) + '</dl>'
+      + (same.length ? `<p class="omt">이 작가의 다른 작품</p><div class="omore">${same.slice(0, 4).map((x) => `<button type="button" class="othumb" data-one="${esc(x.key)}" data-src="${esc(oneSrc)}" aria-label="${esc(x.title)} 크게 보기">${art(x, 'img')}<span>${esc(x.title)}</span></button>`).join('')}</div>` : '')
+      + (met ? `<a class="osrcl" href="${esc(w.src)}" target="_blank" rel="noopener">The Met 소장품 정보 원문 보기 ↗</a>` : '')
+      + '</section>'
       + (w.src && FEAT('metNote') ? '<p class="osrc">이미지·작품 정보: The Met 공개 소장품(CC0) · 취향 진단을 위한 작품</p>' : '')
       + (w.note && FEAT('aiNote') ? `<p class="osrc">${esc(w.note)}</p>` : '');
   }
   function openOne(k, src) {
     if (!ITEMS[k]) return;
-    oneK = k; oneSrc = src; drawOne();
+    oneK = k; oneSrc = src; drawOne(); $('oneInfo').scrollTop = 0;
     $('oneView').hidden = false; document.body.classList.add('one-lock'); $('oneView').focus({ preventScroll: true });
     track('view_item', { item_id: k, ui_from: src === 'cur' ? 'home_curator' : src === 'all' ? 'home_all' : 'recommend' });
   }
