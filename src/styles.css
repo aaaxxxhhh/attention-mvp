@@ -595,3 +595,7 @@ footer .cbopen { padding: 0; border: 0; background: none; font: inherit; cursor:
 .othumb:hover span { color: var(--ink); }
 .othumb:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .osrcl { display: inline-block; margin-top: 14px; font-size: 13px; color: var(--ink); }
+.odl dd.opre { white-space: pre-line; }
+.aprof { border: 1px solid var(--line); padding: 14px 18px; margin: 18px 0 0; }
+.aprof summary { cursor: pointer; font-size: 15px; min-height: 40px; display: flex; align-items: center; }
+.aprof[open] summary { margin-bottom: 6px; }

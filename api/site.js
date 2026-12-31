@@ -8,6 +8,6 @@ export default async function handler(req, res) {
   res.status(200).json({
     source,
     works: publicWorks(all),
-    settings: { features: Object.fromEntries(FEATURES.map(([k]) => [k, s.features[k] !== false])), curated: s.curated, quiz: s.quiz, hero: s.hero }
+    settings: { features: Object.fromEntries(FEATURES.map(([k]) => [k, s.features[k] !== false])), curated: s.curated, quiz: s.quiz, hero: s.hero, artists: s.artists || {} }
   });
 }

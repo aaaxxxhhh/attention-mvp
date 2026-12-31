@@ -12,6 +12,7 @@
   const MIN_WAIT = 2400; // 대기 장면을 2~3초 보여 줌(진행 문구 3단계)
   // 관리자 페이지 설정(2026-12-29, /api/site → boot.js가 window.ATTN_SET에 넣음). 없으면 모든 기능 켬
   const SET = window.ATTN_SET || {};
+  const ARTISTS = SET.artists && typeof SET.artists === 'object' ? SET.artists : {};
   const FEAT = (k) => !SET.features || SET.features[k] !== false;
   Object.keys(SET.features || {}).forEach((k) => { if (SET.features[k] === false) document.body.classList.add('off-' + k); });
 
@@ -577,10 +578,10 @@
     const done = auth.on && inqList().includes(oneK);
     const seen = new Set([w.id]);
     const same = Object.values(ITEMS).filter((x) => x.artist === w.artist && !seen.has(x.id) && seen.add(x.id));
-    const years = [w, ...same].map((x) => parseInt(String(x.year).replace(/[^0-9]/g, '').slice(0, 4), 10)).filter((n) => n > 1000);
-    const cats = [...new Set([w, ...same].map((x) => x.cat).filter(Boolean))];
     const row = (k, v) => (v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '');
-    const yr = years.length ? (Math.min(...years) === Math.max(...years) ? String(years[0]) : `${Math.min(...years)}–${Math.max(...years)}`) : '';
+    // 작가 기본 정보(관리자 페이지 '작가 정보'): 채운 칸만 보임. 작가 소개는 작품 소개글과 별도
+    const ap = { ...(ARTISTS[w.artist] || {}) }; if (!ap.bio && w.bio) ap.bio = w.bio;
+    const prof = [['학력', ap.edu], ['이력 · 전시', ap.show], ['수상', ap.award], ['소장', ap.own], ['작가 소개', ap.bio]].filter(([, v]) => v && String(v).trim());
     const priceTxt = w.sold ? '판매 완료' : met ? '판매하지 않는 작품' : w.price || '가격 문의';
     $('oneInfo').innerHTML = `<div class="bdgs">${cur ? '<span class="badge cur">큐레이터 선정</span>' : ''}${FEAT('madeBadge') && w.hm ? '<span class="badge mk">HUMAN MADE</span>' : ''}${FEAT('madeBadge') && w.ai ? '<span class="badge mk">AI MADE</span>' : ''}</div>`
       + `<p class="wa">${esc(w.artist)}</p><h2 class="wt" id="oneTitle">${esc(w.title)}</h2>`
@@ -597,8 +598,8 @@
       + row('작가', w.artist) + row('작품명', w.title) + row('재료·기법', w.medium) + row('크기', w.size) + row('제작 연도', w.year) + row('가격', priceTxt)
       + '</dl></section>'
       + (met ? '' : '<section class="osec" aria-labelledby="oiBuy"><h3 id="oiBuy">구매 방법</h3><ol class="ohow"><li>\'구매 문의하기\'를 눌러 판매 알림을 신청해요</li><li>판매가 열리면 이메일로 알려 드려요</li><li>안내 메일에서 가격·배송 방법을 확인하고 구매해요</li></ol></section>')
-      + `<section class="osec" aria-labelledby="oiArtist"><h3 id="oiArtist">작가 정보</h3><p class="oart">${esc(w.artist)}</p>${w.bio ? `<p class="obio">${esc(w.bio)}</p>` : ''}<dl class="odl">`
-      + row('주요 재료', cats.join(' · ')) + row('제작 연도', yr) + row('attention 작품', `${same.length + 1}점`) + '</dl>'
+      + `<section class="osec" aria-labelledby="oiArtist"><h3 id="oiArtist">작가 정보</h3>`
+      + (prof.length ? `<dl class="odl">${prof.map(([k, v]) => `<dt>${k}</dt><dd class="opre">${esc(v)}</dd>`).join('')}</dl>` : '<p class="omt" style="margin-top:0">작가가 기본 정보(학력 · 이력·전시 · 수상 · 소장 · 작가 소개)를 등록하면 여기에 보여요.</p>')
       + (same.length ? `<p class="omt">이 작가의 다른 작품</p><div class="omore">${same.slice(0, 4).map((x) => `<button type="button" class="othumb" data-one="${esc(x.key)}" data-src="${esc(oneSrc)}" aria-label="${esc(x.title)} 크게 보기">${art(x, 'img')}<span>${esc(x.title)}</span></button>`).join('')}</div>` : '')
       + (met ? `<a class="osrcl" href="${esc(w.src)}" target="_blank" rel="noopener">The Met 소장품 정보 원문 보기 ↗</a>` : '')
       + '</section>'
@@ -822,6 +823,7 @@
   const payload = () => ({
     work: { title: $('wTitle').value, medium: $('wMedium').value, size: $('wSize').value, year: $('wYear').value, img: artImg.url, qSource },
     notes: $('wNotes').value,
+    artist: Object.fromEntries([['edu', 'pEdu'], ['show', 'pShow'], ['award', 'pAward'], ['own', 'pOwn'], ['bio', 'pBio']].map(([k, id]) => [k, ($(id) && $(id).value.trim()) || ''])), // 작가 기본 정보(작품 소개글과 별도)
     answers: QS.map((x, i) => ({ q: x.q, a: iv.items[i].a, followQ: iv.items[i].turns.map((tt) => tt.q).join(' / '), followA: iv.items[i].turns.map((tt) => tt.a).join(' / ') }))
   });
 

@@ -28,6 +28,17 @@ function cleanWork(w) {
   };
 }
 
+// 작가 기본 정보: 이름별 학력 · 이력·전시 · 수상 · 소장 · 작가 소개(작품 소개글과 별도). 빈 칸만 있는 작가는 저장하지 않음
+const ARTIST_FIELDS = { edu: 400, show: 1500, award: 800, own: 800, bio: 1500 };
+function cleanArtists(a) {
+  const out = {};
+  Object.entries(a && typeof a === 'object' ? a : {}).slice(0, 300).forEach(([name, v]) => {
+    const n = str(name, 40).trim(); if (!n || !v) return;
+    const o = {}; Object.entries(ARTIST_FIELDS).forEach(([k, max]) => { const x = str(v[k], max).trim(); if (x) o[k] = x; });
+    if (Object.keys(o).length) out[n] = o;
+  });
+  return out;
+}
 function cleanSettings(s) {
   const f = {}; FEATURES.forEach(([k]) => { f[k] = !(s.features && s.features[k] === false); });
   const n = s.nums || {};
@@ -38,7 +49,7 @@ function cleanSettings(s) {
   }));
   return {
     features: f, nums: { show: num(n.show, 1, 12, 6), maxPerArtist: num(n.maxPerArtist, 1, 6, 2), minResult: num(n.minResult, 0, 6, 3) },
-    curated: ids(s.curated, 12), curFrom: str(s.curFrom, 10), curTo: str(s.curTo, 10), quiz: ids(s.quiz, 12), weekly: ids(s.weekly, 6), hero, updatedAt: new Date()
+    curated: ids(s.curated, 12), curFrom: str(s.curFrom, 10), curTo: str(s.curTo, 10), quiz: ids(s.quiz, 12), weekly: ids(s.weekly, 6), hero, artists: cleanArtists(s.artists), updatedAt: new Date()
   };
 }
 

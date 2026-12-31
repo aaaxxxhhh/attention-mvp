@@ -72,10 +72,10 @@
     if (!S) return;
     if (Date.now() - msgAt > 400) $('msg').hidden = true;
     const [tab, arg] = (location.hash.slice(1) || 'works').split('/');
-    const t = ['works', 'edit', 'curation', 'hero', 'features'].includes(tab) ? tab : 'works';
+    const t = ['works', 'edit', 'curation', 'hero', 'artists', 'features'].includes(tab) ? tab : 'works';
     document.querySelectorAll('[data-view]').forEach((v) => { v.hidden = v.dataset.view !== t; });
     document.querySelectorAll('[data-tab]').forEach((a) => a.setAttribute('aria-current', a.dataset.tab === t ? 'page' : 'false'));
-    ({ works: drawWorks, edit: () => openEdit(arg ? decodeURIComponent(arg) : ''), curation: drawCuration, hero: drawHero, features: drawFeatures })[t]();
+    ({ works: drawWorks, edit: () => openEdit(arg ? decodeURIComponent(arg) : ''), curation: drawCuration, hero: drawHero, artists: drawArtists, features: drawFeatures })[t]();
     window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
@@ -396,6 +396,25 @@
   });
   $('cFrom').addEventListener('change', () => { S.curFrom = $('cFrom').value; setDirty(); });
   $('cTo').addEventListener('change', () => { S.curTo = $('cTo').value; setDirty(); });
+
+  /* ---------- 작가 정보 ---------- */
+  const AR_FIELDS = [['edu', '학력', 2, 400, '예: 2018 ○○대학교 회화과 졸업'], ['show', '이력 · 전시', 4, 1500, '예: 2025 개인전 「○○」, ○○갤러리'], ['award', '수상', 2, 800, '예: 2024 ○○미술상'], ['own', '소장', 2, 800, '예: ○○미술관'], ['bio', '작가 소개 (작품 소개글과 별도)', 4, 1500, '작가가 어떤 작업을 해 왔는지 소개하는 글']];
+  function drawArtists() {
+    S.artists = S.artists || {};
+    const names = [...new Set(W.filter((w) => !w.src && w.artist).map((w) => w.artist))].sort((a, b) => a.localeCompare(b, 'ko'));
+    Object.keys(S.artists).forEach((n) => { if (!names.includes(n)) names.push(n); });
+    $('arList').innerHTML = names.map((n) => { const a = S.artists[n] || {}, cnt = W.filter((w) => w.artist === n).length, filled = AR_FIELDS.filter(([k]) => a[k]).length;
+      return `<section class="card" data-ar="${esc(n)}"><div class="row" style="justify-content:space-between"><b>${esc(n)}</b><span class="tag">작품 ${cnt}점 · ${filled}/${AR_FIELDS.length}칸 입력</span></div>`
+        + AR_FIELDS.map(([k, label, rows, max, ph]) => `<label class="lb">${label}<textarea class="f" data-af="${k}" rows="${rows}" maxlength="${max}" placeholder="${esc(ph)}">${esc(a[k] || '')}</textarea></label>`).join('') + '</section>'; }).join('')
+      || '<p class="sub">등록된 작가가 없어요</p>';
+    setDirty();
+  }
+  $('arList').addEventListener('input', (e) => {
+    const f = e.target.closest('[data-af]'); if (!f) return;
+    const n = f.closest('[data-ar]').dataset.ar;
+    S.artists = S.artists || {}; S.artists[n] = { ...(S.artists[n] || {}), [f.dataset.af]: f.value };
+    setDirty();
+  });
 
   /* ---------- 홈 배너 ---------- */
   function drawHero() {

@@ -34,6 +34,7 @@
     <a href="#edit" data-tab="edit">작품 정보 입력</a>
     <a href="#curation" data-tab="curation">큐레이터 선정</a>
     <a href="#hero" data-tab="hero">홈 배너</a>
+    <a href="#artists" data-tab="artists">작가 정보</a>
     <a href="#features" data-tab="features">기능 설정</a>
     <div class="sfoot"><a href="/" target="_blank" rel="noopener">사이트 보기 →</a><span id="who"></span><button class="txt" id="logout" type="button">로그아웃</button></div>
   </nav>
@@ -151,6 +152,13 @@
       <header class="hd"><div><h1>홈 배너</h1><p class="sub">배너마다 대상 1명 · 버튼 1개. 켠 배너만 이 순서대로 홈 첫 화면에 보여요</p></div>
         <div class="row"><button class="btn" id="hAdd" type="button">+ 배너 추가</button><button class="btn on save-set" type="button">저장하고 사이트에 반영하기</button></div></header>
       <div id="hList"></div>
+    </section>
+
+    <!-- 작가 정보 -->
+    <section data-view="artists" hidden>
+      <header class="hd"><div><h1>작가 정보</h1><p class="sub">작품을 크게 연 화면의 '작가 정보'에 보여요. 채운 칸만 보이고, 작가 소개는 작품 소개글과 별도예요</p></div>
+        <div class="row"><button class="btn on save-set" type="button">저장하고 사이트에 반영하기</button></div></header>
+      <div id="arList"></div>
     </section>
 
     <!-- 기능 설정 -->
